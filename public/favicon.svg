@@ -1,0 +1,13 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Rounded purple background -->
+  <rect width="512" height="512" rx="96" fill="#6c13e7"/>
+
+  <!-- Document shape (white) -->
+  <g transform="translate(96, 64)">
+    <!-- Main document body -->
+    <path d="M0 40 C0 17.9 17.9 0 40 0 L200 0 L320 120 L320 344 C320 366.1 302.1 384 280 384 L40 384 C17.9 384 0 366.1 0 344 Z" fill="white"/>
+
+    <!-- Folded corner -->
+    <path d="M200 0 L200 80 C200 102.1 217.9 120 240 120 L320 120 L200 0 Z" fill="#d4d4d8"/>
+  </g>
+</svg>
