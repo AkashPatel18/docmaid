@@ -4,7 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { extractMermaidBlocks, renderMermaidToPng } from '@/lib/mermaid'
 import { createGoogleDoc } from '@/lib/google-docs'
-import { uploadImage } from '@/lib/storage'
+import { uploadImageToDrive } from '@/lib/storage'
 import { randomUUID } from 'crypto'
 
 export async function POST(request: NextRequest) {
@@ -13,6 +13,21 @@ export async function POST(request: NextRequest) {
 
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    // Get user's Google account tokens
+    const account = await prisma.account.findFirst({
+      where: {
+        userId: session.user.id,
+        provider: 'google',
+      },
+    })
+
+    if (!account?.access_token) {
+      return NextResponse.json(
+        { error: 'Google account not linked' },
+        { status: 401 }
+      )
     }
 
     const { title, markdown } = await request.json()
@@ -44,7 +59,12 @@ export async function POST(request: NextRequest) {
         const block = blocks[i]
         const pngBuffer = await renderMermaidToPng(block.code)
         const filename = `${document.id}-${i}-${randomUUID()}.png`
-        const imageUrl = await uploadImage(pngBuffer, filename)
+        const imageUrl = await uploadImageToDrive(
+          account.access_token,
+          account.refresh_token,
+          pngBuffer,
+          filename
+        )
 
         mermaidImages.push({
           placeholder: `{{MERMAID_DIAGRAM_${i}}}`,
