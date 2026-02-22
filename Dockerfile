@@ -1,13 +1,14 @@
 FROM node:20-alpine AS base
 
-# Install dependencies for Playwright/Puppeteer
+# Install dependencies for Playwright/Puppeteer and Prisma
 RUN apk add --no-cache \
     chromium \
     nss \
     freetype \
     harfbuzz \
     ca-certificates \
-    ttf-freefont
+    ttf-freefont \
+    openssl
 
 ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
 ENV CHROMIUM_PATH=/usr/bin/chromium-browser
