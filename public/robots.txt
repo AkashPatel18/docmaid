@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# Disallow API routes and auth pages
+Disallow: /api/
+Disallow: /dashboard
+
+Sitemap: https://docmaid-341315844836.asia-south1.run.app/sitemap.xml
