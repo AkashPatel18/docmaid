@@ -2,45 +2,89 @@ import { chromium, Browser } from 'playwright'
 
 let browser: Browser | null = null
 
+/**
+ * Validates mermaid code to ensure it contains only expected diagram syntax.
+ * Rejects code that looks like it's trying to inject scripts.
+ */
+function validateMermaidCode(code: string): void {
+  // Check for suspicious patterns that shouldn't appear in valid mermaid diagrams
+  const suspiciousPatterns = [
+    /<script/i,
+    /javascript:/i,
+    /on\w+\s*=/i,  // onclick=, onerror=, etc.
+    /data:\s*text\/html/i,
+  ]
+
+  for (const pattern of suspiciousPatterns) {
+    if (pattern.test(code)) {
+      throw new Error('Invalid mermaid code: contains potentially dangerous content')
+    }
+  }
+}
+
 async function getBrowser(): Promise<Browser> {
   if (!browser) {
+    // Sandbox can be disabled via env var for containerized environments
+    // In production containers running as root, --no-sandbox may be required
+    const disableSandbox = process.env.CHROMIUM_DISABLE_SANDBOX === 'true'
+    const args: string[] = []
+
+    if (disableSandbox) {
+      console.warn('[mermaid] Chromium sandbox disabled - only use in trusted container environments')
+      args.push('--no-sandbox', '--disable-setuid-sandbox')
+    }
+
     browser = await chromium.launch({
       executablePath: process.env.CHROMIUM_PATH || undefined,
       headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+      args,
     })
   }
   return browser
 }
 
 export async function renderMermaidToPng(mermaidCode: string): Promise<Buffer> {
+  // Validate input before processing
+  validateMermaidCode(mermaidCode)
+
   const browser = await getBrowser()
   const page = await browser.newPage()
 
   try {
+    // Escape for JavaScript string literal (not HTML) to prevent code injection
+    const jsEscapedCode = mermaidCode
+      .replace(/\\/g, '\\\\')
+      .replace(/`/g, '\\`')
+      .replace(/\$/g, '\\$')
+
+    // Using mermaid.render() API instead of HTML embedding for better security
+    // The code is passed as a JS string, avoiding HTML context injection
     const html = `
       <!DOCTYPE html>
       <html>
         <head>
-          <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+          <script src="https://cdn.jsdelivr.net/npm/mermaid@10.8.0/dist/mermaid.min.js"></script>
           <style>
             body { margin: 0; padding: 20px; background: white; }
             #container { display: inline-block; }
           </style>
         </head>
         <body>
-          <div id="container">
-            <pre class="mermaid">${mermaidCode}</pre>
-          </div>
+          <div id="container"></div>
           <script>
-            mermaid.initialize({ startOnLoad: true, theme: 'default' });
+            (async () => {
+              mermaid.initialize({ startOnLoad: false, theme: 'default' });
+              const code = \`${jsEscapedCode}\`;
+              const { svg } = await mermaid.render('mermaid-diagram', code);
+              document.getElementById('container').innerHTML = svg;
+            })();
           </script>
         </body>
       </html>
     `
 
     await page.setContent(html)
-    await page.waitForSelector('.mermaid svg', { timeout: 10000 })
+    await page.waitForSelector('#container svg', { timeout: 10000 })
 
     const container = await page.$('#container')
     if (!container) {
@@ -74,14 +118,13 @@ export function extractMermaidBlocks(markdown: string): {
     })
   }
 
-  // Replace mermaid blocks with placeholders
-  let cleanMarkdown = markdown
-  blocks.forEach((block, index) => {
-    cleanMarkdown = cleanMarkdown.replace(
-      /```mermaid\n[\s\S]*?```/,
-      `{{MERMAID_DIAGRAM_${index}}}`
-    )
-  })
+  // Replace all mermaid blocks with placeholders in a single pass
+  // Using a counter to ensure each block gets the correct index
+  let blockIndex = 0
+  const cleanMarkdown = markdown.replace(
+    /```mermaid\n[\s\S]*?```/g,
+    () => `{{MERMAID_DIAGRAM_${blockIndex++}}}`
+  )
 
   return { blocks, cleanMarkdown }
 }
