@@ -24,10 +24,14 @@ function validateMermaidCode(code: string): void {
 
 async function getBrowser(): Promise<Browser> {
   if (!browser) {
-    // Sandbox can be disabled via env var for containerized environments
-    // In production containers running as root, --no-sandbox may be required
+    // Container-safe Chromium flags
     const disableSandbox = process.env.CHROMIUM_DISABLE_SANDBOX === 'true'
-    const args: string[] = []
+    const args: string[] = [
+      '--disable-gpu',
+      '--disable-dev-shm-usage',
+      '--disable-software-rasterizer',
+      '--single-process',
+    ]
 
     if (disableSandbox) {
       console.warn('[mermaid] Chromium sandbox disabled - only use in trusted container environments')
@@ -35,7 +39,6 @@ async function getBrowser(): Promise<Browser> {
     }
 
     browser = await chromium.launch({
-      executablePath: process.env.CHROMIUM_PATH || undefined,
       headless: true,
       args,
     })

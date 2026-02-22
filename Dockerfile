@@ -1,9 +1,11 @@
-# Use Debian-based Node for better Prisma compatibility
+# Use Debian-based Node for better compatibility
 FROM node:20-slim AS base
 
 # Install dependencies for Playwright/Chromium and Prisma
 RUN apt-get update && apt-get install -y \
-    chromium \
+    wget \
+    gnupg \
+    ca-certificates \
     fonts-liberation \
     libnss3 \
     libatk-bridge2.0-0 \
@@ -16,13 +18,10 @@ RUN apt-get update && apt-get install -y \
     libasound2 \
     libpangocairo-1.0-0 \
     libgtk-3-0 \
-    ca-certificates \
+    libxshmfence1 \
     openssl \
     --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
-
-ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
-ENV CHROMIUM_PATH=/usr/bin/chromium
 
 # Install dependencies only when needed
 FROM base AS deps
@@ -30,6 +29,9 @@ WORKDIR /app
 
 COPY package.json package-lock.json* ./
 RUN npm ci
+
+# Install Playwright's bundled Chromium
+RUN npx playwright install chromium
 
 # Rebuild the source code only when needed
 FROM base AS builder
@@ -49,16 +51,15 @@ WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN groupadd --system --gid 1001 nodejs
-RUN useradd --system --uid 1001 nextjs
+# Copy Playwright browsers from deps stage
+COPY --from=deps /root/.cache/ms-playwright /root/.cache/ms-playwright
 
 # Copy built assets
 COPY --from=builder /app/public ./public
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 COPY --from=builder /app/prisma ./prisma
-
-USER nextjs
+COPY --from=builder /app/node_modules ./node_modules
 
 EXPOSE 3000
 
