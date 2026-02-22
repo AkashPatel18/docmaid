@@ -27,12 +27,6 @@ export async function createGoogleDoc(
     throw new Error('No Google account linked')
   }
 
-  console.log('[google-docs] Creating OAuth2 client with credentials')
-  console.log('[google-docs] Client ID exists:', !!process.env.GOOGLE_CLIENT_ID)
-  console.log('[google-docs] Client Secret exists:', !!process.env.GOOGLE_CLIENT_SECRET)
-  console.log('[google-docs] Access token exists:', !!account.access_token)
-  console.log('[google-docs] Refresh token exists:', !!account.refresh_token)
-
   const oauth2Client = new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET

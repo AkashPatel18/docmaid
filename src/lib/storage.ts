@@ -17,12 +17,6 @@ export async function uploadImageToDrive(
   buffer: Buffer,
   filename: string
 ): Promise<string> {
-  console.log('[storage] Creating OAuth2 client for Drive upload')
-  console.log('[storage] Client ID exists:', !!process.env.GOOGLE_CLIENT_ID)
-  console.log('[storage] Client Secret exists:', !!process.env.GOOGLE_CLIENT_SECRET)
-  console.log('[storage] Access token exists:', !!accessToken)
-  console.log('[storage] Refresh token exists:', !!refreshToken)
-
   const oauth2Client = new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
     process.env.GOOGLE_CLIENT_SECRET

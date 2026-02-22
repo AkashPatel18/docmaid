@@ -1,3 +1,7 @@
+# Local Development Database
+# For production, use Neon (serverless PostgreSQL) - see docs/DEPLOYMENT.md
+# Start: docker-compose up -d
+# Stop:  docker-compose down
 services:
   db:
     image: postgres:16-alpine
