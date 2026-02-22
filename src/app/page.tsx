@@ -213,7 +213,7 @@ flowchart TD
             </p>
           </div>
 
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             <div className="card card-hover p-8 bg-white">
               <div className="w-12 h-12 rounded-2xl bg-primary-100 flex items-center justify-center mb-6">
                 <svg className="w-6 h-6 text-primary-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -253,6 +253,20 @@ flowchart TD
               </h3>
               <p className="text-gray-600">
                 Headers, code blocks, lists, blockquotes - all formatted correctly. Ready to share in seconds.
+              </p>
+            </div>
+
+            <div className="card card-hover p-8 bg-white">
+              <div className="w-12 h-12 rounded-2xl bg-blue-100 flex items-center justify-center mb-6">
+                <svg className="w-6 h-6 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+              </div>
+              <h3 className="font-display font-bold text-xl text-gray-900 mb-3">
+                Consistent & Professional
+              </h3>
+              <p className="text-gray-600">
+                Every document looks polished and uniform. Same styling, same formatting - your docs always look professional.
               </p>
             </div>
           </div>

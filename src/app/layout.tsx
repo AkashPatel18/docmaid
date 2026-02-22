@@ -29,19 +29,22 @@ export const metadata: Metadata = {
   keywords: ['markdown', 'google docs', 'mermaid', 'prd', 'documentation', 'converter', 'markdown to docs', 'diagram generator'],
   authors: [{ name: 'Docmaid' }],
   creator: 'Docmaid',
+  icons: {
+    icon: [
+      { url: '/favicon.svg?v=2', type: 'image/svg+xml' },
+      { url: '/favicon-32x32.png?v=2', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon-16x16.png?v=2', sizes: '16x16', type: 'image/png' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png?v=2', sizes: '180x180', type: 'image/png' },
+    ],
+  },
+  manifest: '/site.webmanifest',
   openGraph: {
     title: 'Docmaid - Markdown to Google Docs',
     description: 'Transform your Markdown into beautiful Google Docs with Mermaid diagrams. Free, fast, and secure.',
     url: siteUrl,
     siteName: 'Docmaid',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'Docmaid - Markdown to Google Docs Converter',
-      },
-    ],
     locale: 'en_US',
     type: 'website',
   },
@@ -49,7 +52,6 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Docmaid - Markdown to Google Docs',
     description: 'Transform your Markdown into beautiful Google Docs with Mermaid diagrams',
-    images: ['/og-image.png'],
   },
   robots: {
     index: true,
