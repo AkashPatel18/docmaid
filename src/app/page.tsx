@@ -410,9 +410,10 @@ flowchart TD
             </div>
             <span className="font-display font-semibold text-white">Docmaid</span>
           </div>
-          <p className="text-sm">
-            Made for teams who value their time.
-          </p>
+          <div className="flex items-center gap-6">
+            <a href="/privacy" className="text-sm hover:text-white transition-colors">Privacy Policy</a>
+            <a href="/terms" className="text-sm hover:text-white transition-colors">Terms of Service</a>
+          </div>
         </div>
       </footer>
     </main>
