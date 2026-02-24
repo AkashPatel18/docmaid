@@ -23,26 +23,40 @@ function validateMermaidCode(code: string): void {
 }
 
 async function getBrowser(): Promise<Browser> {
-  if (!browser) {
-    // Container-safe Chromium flags
-    const disableSandbox = process.env.CHROMIUM_DISABLE_SANDBOX === 'true'
-    const args: string[] = [
-      '--disable-gpu',
-      '--disable-dev-shm-usage',
-      '--disable-software-rasterizer',
-      '--single-process',
-    ]
-
-    if (disableSandbox) {
-      console.warn('[mermaid] Chromium sandbox disabled - only use in trusted container environments')
-      args.push('--no-sandbox', '--disable-setuid-sandbox')
-    }
-
-    browser = await chromium.launch({
-      headless: true,
-      args,
-    })
+  // Check if existing browser is still connected
+  if (browser && browser.isConnected()) {
+    return browser
   }
+
+  // Close stale browser if exists
+  if (browser) {
+    try {
+      await browser.close()
+    } catch {
+      // Ignore close errors for stale browser
+    }
+    browser = null
+  }
+
+  // Container-safe Chromium flags
+  const disableSandbox = process.env.CHROMIUM_DISABLE_SANDBOX === 'true'
+  const args: string[] = [
+    '--disable-gpu',
+    '--disable-dev-shm-usage',
+    '--disable-software-rasterizer',
+    '--single-process',
+  ]
+
+  if (disableSandbox) {
+    console.warn('[mermaid] Chromium sandbox disabled - only use in trusted container environments')
+    args.push('--no-sandbox', '--disable-setuid-sandbox')
+  }
+
+  browser = await chromium.launch({
+    headless: true,
+    args,
+  })
+
   return browser
 }
 
@@ -50,8 +64,30 @@ export async function renderMermaidToPng(mermaidCode: string): Promise<Buffer> {
   // Validate input before processing
   validateMermaidCode(mermaidCode)
 
-  const browser = await getBrowser()
-  const page = await browser.newPage()
+  // Retry logic for browser operations
+  let lastError: Error | null = null
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const browserInstance = await getBrowser()
+      const page = await browserInstance.newPage()
+      return await renderMermaidOnPage(page, mermaidCode)
+    } catch (error) {
+      lastError = error as Error
+      // Reset browser on failure so next attempt gets a fresh one
+      if (browser) {
+        try {
+          await browser.close()
+        } catch {
+          // Ignore
+        }
+        browser = null
+      }
+    }
+  }
+  throw lastError || new Error('Failed to render mermaid diagram')
+}
+
+async function renderMermaidOnPage(page: Awaited<ReturnType<Browser['newPage']>>, mermaidCode: string): Promise<Buffer> {
 
   try {
     // Escape for JavaScript string literal (not HTML) to prevent code injection

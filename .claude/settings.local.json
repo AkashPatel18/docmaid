@@ -15,7 +15,8 @@
       "Bash(ls:*)",
       "WebFetch(domain:www.canva.com)",
       "WebSearch",
-      "Bash(qlmanage:*)"
+      "Bash(qlmanage:*)",
+      "Bash(gcloud run services update:*)"
     ]
   }
 }
