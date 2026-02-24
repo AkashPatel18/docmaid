@@ -36,6 +36,17 @@ export async function createGoogleDoc(
     refresh_token: account.refresh_token,
   })
 
+  // Persist refreshed access tokens back to the DB so long-lived sessions
+  // continue working after the initial token expires (typically 1 hour).
+  oauth2Client.on('tokens', async (tokens) => {
+    if (tokens.access_token) {
+      await prisma.account.update({
+        where: { id: account.id },
+        data: { access_token: tokens.access_token },
+      })
+    }
+  })
+
   const docs = google.docs({ version: 'v1', auth: oauth2Client })
 
   const doc = await docs.documents.create({
