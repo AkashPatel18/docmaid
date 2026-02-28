@@ -7,6 +7,8 @@ import { createGoogleDoc } from '@/lib/google-docs'
 import { uploadImageToDrive } from '@/lib/storage'
 import { randomUUID } from 'crypto'
 import { createLogger } from '@/lib/logger'
+import { checkRateLimit, getClientId, rateLimitHeaders } from '@/lib/rate-limit'
+import { validateRequestBody, validateMermaidLimits, convertRequestSchema } from '@/lib/validation'
 
 const logger = createLogger('convert-api')
 
@@ -34,9 +36,52 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Check rate limit
+    const clientId = getClientId(request, session.user.id)
+    const rateLimitResult = checkRateLimit(clientId, 'convert')
+
+    if (!rateLimitResult.success) {
+      logger.warn('Rate limit exceeded for conversion', {
+        userId: session.user.id,
+        retryAfterMs: rateLimitResult.retryAfterMs,
+      })
+      return NextResponse.json(
+        { error: 'Too many requests. Please try again later.' },
+        { status: 429, headers: rateLimitHeaders(rateLimitResult) }
+      )
+    }
+
     logger.info('Starting conversion request', {
       userId: session.user.id
     })
+
+    // Validate request body with size limits
+    const validation = await validateRequestBody(request, convertRequestSchema)
+    if (!validation.success) {
+      logger.error('Validation failed', {
+        userId: session.user.id,
+        error: validation.error,
+      })
+      return NextResponse.json(
+        { error: validation.error },
+        { status: 400, headers: rateLimitHeaders(rateLimitResult) }
+      )
+    }
+
+    const { title, markdown } = validation.data
+
+    // Validate mermaid limits
+    const mermaidValidation = validateMermaidLimits(markdown)
+    if (!mermaidValidation.valid) {
+      logger.error('Mermaid validation failed', {
+        userId: session.user.id,
+        error: mermaidValidation.error,
+      })
+      return NextResponse.json(
+        { error: mermaidValidation.error },
+        { status: 400, headers: rateLimitHeaders(rateLimitResult) }
+      )
+    }
 
     // Get user's Google account tokens
     const account = await prisma.account.findFirst({
@@ -52,21 +97,7 @@ export async function POST(request: NextRequest) {
       })
       return NextResponse.json(
         { error: 'Google account not linked' },
-        { status: 401 }
-      )
-    }
-
-    const { title, markdown } = await request.json()
-
-    if (!title || !markdown) {
-      logger.error('Missing title or markdown', {
-        userId: session.user.id,
-        hasTitle: !!title,
-        hasMarkdown: !!markdown
-      })
-      return NextResponse.json(
-        { error: 'Title and markdown content are required' },
-        { status: 400 }
+        { status: 401, headers: rateLimitHeaders(rateLimitResult) }
       )
     }
 
