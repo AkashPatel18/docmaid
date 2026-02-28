@@ -2,8 +2,47 @@ import { chromium, Browser } from 'playwright'
 import { createLogger } from './logger'
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import { createHash } from 'crypto'
 
 const logger = createLogger('mermaid')
+
+// PNG cache for mermaid diagrams (avoids re-rendering identical diagrams)
+const pngCache = new Map<string, { png: Buffer; timestamp: number }>()
+const CACHE_MAX_SIZE = 50 // Max number of cached diagrams
+const CACHE_TTL_MS = 30 * 60 * 1000 // 30 minutes TTL
+
+function getCacheKey(code: string): string {
+  return createHash('sha256').update(code).digest('hex').substring(0, 16)
+}
+
+function getCachedPng(code: string): Buffer | null {
+  const key = getCacheKey(code)
+  const cached = pngCache.get(key)
+
+  if (!cached) return null
+
+  // Check TTL
+  if (Date.now() - cached.timestamp > CACHE_TTL_MS) {
+    pngCache.delete(key)
+    return null
+  }
+
+  logger.debug('Mermaid cache hit', { key })
+  return cached.png
+}
+
+function setCachedPng(code: string, png: Buffer): void {
+  const key = getCacheKey(code)
+
+  // Evict oldest entries if cache is full
+  if (pngCache.size >= CACHE_MAX_SIZE) {
+    const oldestKey = pngCache.keys().next().value
+    if (oldestKey) pngCache.delete(oldestKey)
+  }
+
+  pngCache.set(key, { png, timestamp: Date.now() })
+  logger.debug('Mermaid cached', { key, cacheSize: pngCache.size })
+}
 
 // Load mermaid.js once at module init (eliminates CDN latency)
 let mermaidScript: string | null = null
@@ -22,6 +61,33 @@ function getMermaidScript(): string {
 }
 
 let browser: Browser | null = null
+let browserWarmupPromise: Promise<void> | null = null
+
+/**
+ * Pre-warm the browser instance in the background.
+ * Called at module init to eliminate cold start latency on first render.
+ */
+export async function warmupBrowser(): Promise<void> {
+  if (browser?.isConnected()) {
+    return // Already warmed
+  }
+
+  try {
+    const startTime = Date.now()
+    await getBrowser()
+    logger.info('Browser pre-warmed', { durationMs: Date.now() - startTime })
+  } catch (error) {
+    logger.warn('Browser pre-warm failed, will retry on first render', {
+      error: error instanceof Error ? error.message : 'Unknown error'
+    })
+  }
+}
+
+// Pre-warm browser on module load (non-blocking)
+// Only run on server side and in production-like environments
+if (typeof window === 'undefined' && process.env.NODE_ENV !== 'test') {
+  browserWarmupPromise = warmupBrowser()
+}
 
 /**
  * Validates mermaid code to ensure it contains only expected diagram syntax.
@@ -85,13 +151,30 @@ export async function renderMermaidToPng(mermaidCode: string): Promise<Buffer> {
   // Validate input before processing
   validateMermaidCode(mermaidCode)
 
+  // Check cache first
+  const cached = getCachedPng(mermaidCode)
+  if (cached) {
+    return cached
+  }
+
+  // Wait for any in-progress warmup to complete (avoids duplicate browser launches)
+  if (browserWarmupPromise) {
+    await browserWarmupPromise
+    browserWarmupPromise = null
+  }
+
   // Retry logic for browser operations
   let lastError: Error | null = null
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const browserInstance = await getBrowser()
       const page = await browserInstance.newPage()
-      return await renderMermaidOnPage(page, mermaidCode)
+      const png = await renderMermaidOnPage(page, mermaidCode)
+
+      // Cache the result
+      setCachedPng(mermaidCode, png)
+
+      return png
     } catch (error) {
       lastError = error as Error
       // Reset browser on failure so next attempt gets a fresh one
