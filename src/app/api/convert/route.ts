@@ -10,7 +10,22 @@ import { createLogger } from '@/lib/logger'
 
 const logger = createLogger('convert-api')
 
+// Helper to count markdown elements
+function countMarkdownElements(markdown: string) {
+  const codeBlockCount = (markdown.match(/```[\s\S]*?```/g) || []).length
+  const tableCount = (markdown.match(/^\|.+\|$/gm) || []).filter((_, i, arr) =>
+    i === 0 || !arr[i-1]?.includes('|')
+  ).length / 2 // Rough estimate (header + separator = 1 table start)
+  const imageCount = (markdown.match(/!\[.*?\]\(.*?\)/g) || []).length
+  const wordCount = markdown.split(/\s+/).filter(Boolean).length
+  const characterCount = markdown.length
+
+  return { codeBlockCount, tableCount: Math.floor(tableCount), imageCount, wordCount, characterCount }
+}
+
 export async function POST(request: NextRequest) {
+  const conversionStart = Date.now()
+
   try {
     const session = await getServerSession(authOptions)
 
@@ -55,19 +70,28 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Count markdown elements for metrics
+    const contentMetrics = countMarkdownElements(markdown)
+
     logger.info('Conversion request validated', {
       userId: session.user.id,
       title,
-      markdownLength: markdown.length
+      markdownLength: markdown.length,
+      ...contentMetrics
     })
 
-    // Create document record
+    // Create document record with initial metrics
     const document = await prisma.document.create({
       data: {
         userId: session.user.id,
         title,
         markdownContent: markdown,
         status: 'converting',
+        wordCount: contentMetrics.wordCount,
+        characterCount: contentMetrics.characterCount,
+        codeBlockCount: contentMetrics.codeBlockCount,
+        tableCount: contentMetrics.tableCount,
+        imageCount: contentMetrics.imageCount,
       },
     })
 
@@ -78,14 +102,16 @@ export async function POST(request: NextRequest) {
       })
 
       const { blocks, cleanMarkdown } = extractMermaidBlocks(markdown)
+      const mermaidCount = blocks.length
 
       logger.info('Mermaid blocks extracted', {
         documentId: document.id,
-        blockCount: blocks.length,
+        blockCount: mermaidCount,
         cleanMarkdownLength: cleanMarkdown.length
       })
 
       const mermaidImages: Array<{ placeholder: string; imageUrl: string }> = []
+      const mermaidStart = Date.now()
 
       for (let i = 0; i < blocks.length; i++) {
         const block = blocks[i]
@@ -116,6 +142,8 @@ export async function POST(request: NextRequest) {
         })
       }
 
+      const mermaidRenderMs = Date.now() - mermaidStart
+
       // Create Google Doc
       logger.info('Creating Google Doc', {
         documentId: document.id,
@@ -124,51 +152,75 @@ export async function POST(request: NextRequest) {
         mermaidImageCount: mermaidImages.length
       })
 
+      const apiStart = Date.now()
       const { docId, docUrl } = await createGoogleDoc(
         session.user.id,
         title,
         cleanMarkdown,
         mermaidImages
       )
+      const apiRequestMs = Date.now() - apiStart
+
+      const conversionTimeMs = Date.now() - conversionStart
 
       logger.info('Google Doc created successfully', {
         documentId: document.id,
         docId,
-        docUrl
+        docUrl,
+        conversionTimeMs,
+        mermaidRenderMs,
+        apiRequestMs
       })
 
-      // Update document record
+      // Update document record with all metrics
       await prisma.document.update({
         where: { id: document.id },
         data: {
           googleDocId: docId,
           googleDocUrl: docUrl,
           status: 'completed',
+          mermaidCount,
+          conversionTimeMs,
+          mermaidRenderMs,
+          apiRequestMs,
         },
       })
 
       logger.info('Document conversion completed successfully', {
         documentId: document.id,
-        userId: session.user.id
+        userId: session.user.id,
+        conversionTimeMs
       })
 
       return NextResponse.json({
         success: true,
         documentId: document.id,
         googleDocUrl: docUrl,
+        metrics: {
+          conversionTimeMs,
+          mermaidRenderMs,
+          apiRequestMs,
+        }
       })
     } catch (error: any) {
+      const conversionTimeMs = Date.now() - conversionStart
+
       logger.error('Document conversion failed', {
         documentId: document.id,
         userId: session.user.id,
         error: error.message,
-        stack: error.stack
+        stack: error.stack,
+        conversionTimeMs
       })
 
-      // Update status to failed
+      // Update status to failed with error message
       await prisma.document.update({
         where: { id: document.id },
-        data: { status: 'failed' },
+        data: {
+          status: 'failed',
+          errorMessage: error.message,
+          conversionTimeMs,
+        },
       })
       throw error
     }
@@ -193,10 +245,21 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // Parse pagination params
+    const searchParams = request.nextUrl.searchParams
+    const limit = Math.min(20, Math.max(1, parseInt(searchParams.get('limit') || '5')))
+
     const documents = await prisma.document.findMany({
       where: { userId: session.user.id },
       orderBy: { createdAt: 'desc' },
-      take: 50,
+      take: limit,
+      select: {
+        id: true,
+        title: true,
+        status: true,
+        createdAt: true,
+        googleDocUrl: true,
+      },
     })
 
     return NextResponse.json({ documents })

@@ -66,7 +66,25 @@ model Document {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
+  // Performance metrics
+  conversionTimeMs  Int?      // Total conversion time in milliseconds
+  mermaidRenderMs   Int?      // Time spent rendering mermaid diagrams
+  apiRequestMs      Int?      // Time spent on Google Docs API calls
+
+  // Content metrics
+  wordCount         Int?
+  characterCount    Int?
+  codeBlockCount    Int?
+  mermaidCount      Int?
+  tableCount        Int?
+  imageCount        Int?
+
+  // Error tracking
+  errorMessage      String?   @db.Text
+
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([createdAt])
+  @@index([status])
 }
