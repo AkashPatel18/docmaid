@@ -19,26 +19,16 @@ const SAMPLE_MARKDOWN = `# Feature PRD: User Authentication
 
 This document outlines the implementation plan for adding user authentication to our platform. The goal is to provide secure, seamless login experience.
 
+For more details, check out our documentation at https://docs.example.com/auth or contact us at https://example.com/support
+
 ## Goals
 
 - Enable secure user registration and login
 - Support OAuth providers (Google, GitHub)
 - Implement session management
 - Add role-based access control
-
-## Architecture
-
-\`\`\`mermaid
-flowchart TD
-    A[User] --> B[Login Page]
-    B --> C{Auth Method}
-    C -->|Email| D[Email/Password]
-    C -->|OAuth| E[Google/GitHub]
-    D --> F[Validate Credentials]
-    E --> F
-    F --> G[Create Session]
-    G --> H[Dashboard]
-\`\`\`
+- [ ] Review security requirements
+- [x] Define API contracts
 
 ## Technical Requirements
 
@@ -53,10 +43,76 @@ flowchart TD
 ### API Endpoints
 
 \`\`\`typescript
-POST /api/auth/register
-POST /api/auth/login
-POST /api/auth/logout
-GET  /api/auth/session
+// Authentication API endpoints
+interface AuthResponse {
+  user: User;
+  token: string;
+  expiresAt: Date;
+}
+
+async function login(email: string, password: string): Promise<AuthResponse> {
+  const response = await fetch('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  return response.json();
+}
+\`\`\`
+
+### Python Example
+
+\`\`\`python
+# User authentication service
+from dataclasses import dataclass
+from datetime import datetime
+import hashlib
+
+@dataclass
+class User:
+    id: int
+    email: str
+    created_at: datetime
+
+def hash_password(password: str) -> str:
+    """Hash a password using SHA-256"""
+    return hashlib.sha256(password.encode()).hexdigest()
+
+def verify_user(email: str, password: str) -> bool:
+    # Verify user credentials
+    user = get_user_by_email(email)
+    return user and user.password_hash == hash_password(password)
+\`\`\`
+
+### SQL Schema
+
+\`\`\`sql
+-- Users table for authentication
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    last_login TIMESTAMP
+);
+
+-- Sessions table
+SELECT * FROM users WHERE email = 'admin@example.com';
+\`\`\`
+
+## Authentication Flow
+
+\`\`\`mermaid
+flowchart TD
+    A[User] --> B{Has Account?}
+    B -->|Yes| C[Login Page]
+    B -->|No| D[Register Page]
+    C --> E[Validate Credentials]
+    D --> F[Create Account]
+    E -->|Valid| G[Create Session]
+    E -->|Invalid| C
+    F --> G
+    G --> H[Dashboard]
 \`\`\`
 
 ## Timeline
@@ -65,11 +121,24 @@ GET  /api/auth/session
 2. **Phase 2**: OAuth integration
 3. **Phase 3**: Role-based permissions
 
+## Contact Information
+
+Project Lead: John Doe\\
+Email: john@example.com\\
+Slack: #auth-team
+
 ## Success Metrics
 
 - Login success rate > 99%
 - Session creation < 200ms
 - Zero security vulnerabilities
+
+## Resources
+
+Check out these helpful links:
+- GitHub repo: https://github.com/example/auth-service
+- API docs: https://api.example.com/docs
+- Status page: https://status.example.com
 
 > **Note**: All sensitive data must be encrypted at rest and in transit.
 `

@@ -26,7 +26,8 @@
       "Bash(npx playwright install:*)",
       "Bash(npx tsx:*)",
       "Bash(cat:*)",
-      "WebFetch(domain:gist.github.com)"
+      "WebFetch(domain:gist.github.com)",
+      "Bash(npm cache clean:*)"
     ]
   }
 }

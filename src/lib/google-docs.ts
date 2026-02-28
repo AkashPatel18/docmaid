@@ -5,6 +5,7 @@ import remarkParse from 'remark-parse'
 import remarkGfm from 'remark-gfm'
 import type { Root, Content, Table, TableRow, TableCell, PhrasingContent } from 'mdast'
 import { createLogger } from './logger'
+import { tokenize, getTokenColor, isLanguageSupported } from './syntax-highlight'
 
 const logger = createLogger('google-docs')
 
@@ -244,9 +245,73 @@ function processNode(
     case 'thematicBreak':
       processHorizontalRule(builder)
       break
+    case 'html':
+      // HTML blocks - render as code block for visibility
+      processHtmlBlock(builder, node as { type: 'html'; value: string })
+      break
+    case 'definition':
+      // Link reference definitions - these are metadata, skip silently
+      break
     default:
+      // Log unknown node types for debugging and render as plain text
+      logger.warn('Unknown block node type in processNode', {
+        nodeType: (node as any).type,
+        nodePreview: JSON.stringify(node).substring(0, 200)
+      })
+      // Try to extract and render any text content
+      if ('value' in node && typeof (node as any).value === 'string') {
+        const startIndex = builder.index
+        insertText(builder, (node as any).value + '\n')
+        const endIndex = builder.index
+        builder.requests.push({
+          updateParagraphStyle: {
+            range: { startIndex, endIndex },
+            paragraphStyle: {
+              lineSpacing: DOCUMENT_STYLES.lineSpacing,
+              spaceBelow: { magnitude: 11, unit: 'PT' },
+            },
+            fields: 'lineSpacing,spaceBelow',
+          },
+        })
+      }
       break
   }
+}
+
+function processHtmlBlock(
+  builder: DocBuilder,
+  node: { type: 'html'; value: string }
+): void {
+  // Render HTML blocks as preformatted text so users can see what was in the markdown
+  const startIndex = builder.index
+  insertText(builder, node.value + '\n')
+  const endIndex = builder.index
+
+  // Style as code block
+  builder.requests.push({
+    updateTextStyle: {
+      range: { startIndex, endIndex },
+      textStyle: {
+        weightedFontFamily: { fontFamily: DOCUMENT_STYLES.fonts.code },
+        fontSize: { magnitude: DOCUMENT_STYLES.fonts.codeSize, unit: 'PT' },
+        backgroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeBackground } },
+        foregroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeText } },
+      },
+      fields: 'weightedFontFamily,fontSize,backgroundColor,foregroundColor',
+    },
+  })
+
+  builder.requests.push({
+    updateParagraphStyle: {
+      range: { startIndex, endIndex },
+      paragraphStyle: {
+        indentStart: { magnitude: 12, unit: 'PT' },
+        indentEnd: { magnitude: 12, unit: 'PT' },
+        spaceBelow: { magnitude: 11, unit: 'PT' },
+      },
+      fields: 'indentStart,indentEnd,spaceBelow',
+    },
+  })
 }
 
 function processHeading(
@@ -432,26 +497,14 @@ function processList(
     }
   }
 
-  // Apply bullet/numbering only to regular items (not task items)
-  for (const range of regularItemRanges) {
+  // Apply bullet/numbering to ALL list items (including task items)
+  // Task items will have checkbox prefix but same bullet structure
+  const allItemRanges = [...regularItemRanges, ...taskItemRanges]
+  for (const range of allItemRanges) {
     builder.requests.push({
       createParagraphBullets: {
         range: { startIndex: range.start, endIndex: range.end },
         bulletPreset,
-      },
-    })
-  }
-
-  // Style task items with indentation (to align with bulleted items)
-  for (const range of taskItemRanges) {
-    builder.requests.push({
-      updateParagraphStyle: {
-        range: { startIndex: range.start, endIndex: range.end },
-        paragraphStyle: {
-          indentStart: { magnitude: 18, unit: 'PT' },
-          indentFirstLine: { magnitude: -18, unit: 'PT' }, // Hanging indent for checkbox
-        },
-        fields: 'indentStart,indentFirstLine',
       },
     })
   }
@@ -565,39 +618,148 @@ function processCodeBlock(
       },
     })
 
-    // Right-align the badge
+    // Right-align the badge and apply dark background to badge line
     builder.requests.push({
       updateParagraphStyle: {
         range: { startIndex: langBadgeStart, endIndex: langBadgeEnd },
         paragraphStyle: {
           alignment: 'END',
           spaceBelow: { magnitude: 0, unit: 'PT' },
+          indentStart: { magnitude: 12, unit: 'PT' },
+          indentEnd: { magnitude: 12, unit: 'PT' },
+          shading: {
+            backgroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeBackground } },
+          },
         },
-        fields: 'alignment,spaceBelow',
+        fields: 'alignment,spaceBelow,indentStart,indentEnd,shading',
       },
     })
   }
 
-  // Insert the code content
+  // Insert the code content with syntax highlighting
   const codeStartIndex = builder.index
-  insertText(builder, node.value + '\n')
+
+  // Check if syntax highlighting is supported for this language
+  const shouldHighlight = node.lang && isLanguageSupported(node.lang)
+  let highlightingApplied = false
+
+  if (shouldHighlight && node.lang) {
+    try {
+      // Tokenize the code for syntax highlighting
+      const tokens = tokenize(node.value, node.lang)
+
+      // Track token positions for applying colors later
+      // We'll batch consecutive tokens with the same color
+      const tokenRanges: Array<{ start: number; end: number; colorKey: string; color: { red: number; green: number; blue: number } }> = []
+
+      // First pass: Insert all text and track positions
+      for (const token of tokens) {
+        const tokenStart = builder.index
+        insertText(builder, token.text)
+        const tokenEnd = builder.index
+
+        // Only track non-plain tokens for color application
+        if (token.type !== 'plain') {
+          const tokenColor = getTokenColor(token.type)
+          const colorKey = `${tokenColor.red}-${tokenColor.green}-${tokenColor.blue}`
+          tokenRanges.push({ start: tokenStart, end: tokenEnd, colorKey, color: tokenColor })
+        }
+      }
+
+      // Add trailing newline
+      insertText(builder, '\n')
+      const codeEndIndex = builder.index
+
+      // Apply base styling to entire code block FIRST
+      builder.requests.push({
+        updateTextStyle: {
+          range: { startIndex: codeStartIndex, endIndex: codeEndIndex },
+          textStyle: {
+            weightedFontFamily: { fontFamily: DOCUMENT_STYLES.fonts.code },
+            fontSize: { magnitude: DOCUMENT_STYLES.fonts.codeSize, unit: 'PT' },
+            foregroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeText } },
+          },
+          fields: 'weightedFontFamily,fontSize,foregroundColor',
+        },
+      })
+
+      // Batch consecutive tokens with the same color to reduce API requests
+      // Group by color and merge adjacent ranges
+      const batchedRanges: Array<{ start: number; end: number; color: { red: number; green: number; blue: number } }> = []
+
+      for (const range of tokenRanges) {
+        const lastBatch = batchedRanges[batchedRanges.length - 1]
+
+        // Merge if same color and adjacent (or within 1 char gap for punctuation)
+        if (lastBatch &&
+            lastBatch.color.red === range.color.red &&
+            lastBatch.color.green === range.color.green &&
+            lastBatch.color.blue === range.color.blue &&
+            range.start <= lastBatch.end + 1) {
+          lastBatch.end = range.end
+        } else {
+          batchedRanges.push({ ...range })
+        }
+      }
+
+      // Apply batched syntax highlighting colors
+      for (const range of batchedRanges) {
+        builder.requests.push({
+          updateTextStyle: {
+            range: { startIndex: range.start, endIndex: range.end },
+            textStyle: {
+              foregroundColor: { color: { rgbColor: range.color } },
+            },
+            fields: 'foregroundColor',
+          },
+        })
+      }
+
+      highlightingApplied = true
+      logger.debug('Syntax highlighting applied', {
+        language: node.lang,
+        tokenCount: tokens.length,
+        batchedRequestCount: batchedRanges.length,
+        reductionPercent: tokenRanges.length > 0
+          ? Math.round((1 - batchedRanges.length / tokenRanges.length) * 100)
+          : 0
+      })
+    } catch (error) {
+      // Graceful degradation: if syntax highlighting fails, fall back to plain text
+      logger.warn('Syntax highlighting failed, falling back to plain text', {
+        language: node.lang,
+        error: error instanceof Error ? error.message : 'Unknown error'
+      })
+      highlightingApplied = false
+    }
+  }
+
+  // If highlighting wasn't applied (not supported, failed, or not requested), insert as plain text
+  if (!highlightingApplied) {
+    if (builder.index === codeStartIndex) {
+      // Only insert if we haven't already (in case highlighting partially failed)
+      insertText(builder, node.value + '\n')
+    }
+  }
+
   const codeEndIndex = builder.index
 
-  // Dark theme code block styling (matching preview's gray-900 bg)
-  builder.requests.push({
-    updateTextStyle: {
-      range: { startIndex: codeStartIndex, endIndex: codeEndIndex },
-      textStyle: {
-        weightedFontFamily: { fontFamily: DOCUMENT_STYLES.fonts.code },
-        fontSize: { magnitude: DOCUMENT_STYLES.fonts.codeSize, unit: 'PT' },
-        backgroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeBackground } },
-        foregroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeText } },
+  // Apply base code styling for non-highlighted code
+  if (!highlightingApplied) {
+    builder.requests.push({
+      updateTextStyle: {
+        range: { startIndex: codeStartIndex, endIndex: codeEndIndex },
+        textStyle: {
+          weightedFontFamily: { fontFamily: DOCUMENT_STYLES.fonts.code },
+          fontSize: { magnitude: DOCUMENT_STYLES.fonts.codeSize, unit: 'PT' },
+          foregroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeText } },
+        },
+        fields: 'weightedFontFamily,fontSize,foregroundColor',
       },
-      fields: 'weightedFontFamily,fontSize,backgroundColor,foregroundColor',
-    },
-  })
+    })
+  }
 
-  // Add paragraph styling with indentation for code block feel
+  // Add paragraph styling with shading for proper code block background
   builder.requests.push({
     updateParagraphStyle: {
       range: { startIndex: codeStartIndex, endIndex: codeEndIndex },
@@ -605,10 +767,14 @@ function processCodeBlock(
         indentStart: { magnitude: 12, unit: 'PT' },
         indentEnd: { magnitude: 12, unit: 'PT' },
         spaceAbove: { magnitude: 8, unit: 'PT' },
-        spaceBelow: { magnitude: 14, unit: 'PT' }, // Direct value instead of reference
-        lineSpacing: 120, // Slightly more for code readability
+        spaceBelow: { magnitude: 14, unit: 'PT' },
+        lineSpacing: 120,
+        // Use paragraph shading for block-level background (not text backgroundColor)
+        shading: {
+          backgroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeBackground } },
+        },
       },
-      fields: 'indentStart,indentEnd,spaceAbove,spaceBelow,lineSpacing',
+      fields: 'indentStart,indentEnd,spaceAbove,spaceBelow,lineSpacing,shading',
     },
   })
 }
@@ -856,13 +1022,45 @@ function processHorizontalRule(builder: DocBuilder): void {
   })
 }
 
+// URL regex for auto-linking bare URLs
+const URL_REGEX = /\b(https?:\/\/[^\s<>\[\]()]+(?:\([^\s<>\[\]()]*\))?[^\s<>\[\]().,;:!?'"]*)/g
+
 function extractTextRuns(nodes: PhrasingContent[]): TextRun[] {
   const runs: TextRun[] = []
 
   for (const node of nodes) {
     switch (node.type) {
       case 'text':
-        runs.push({ text: node.value })
+        // Auto-link bare URLs in text
+        const text = node.value
+        const urlMatches: Array<{ index: number; length: number; url: string }> = []
+        let match: RegExpExecArray | null
+
+        URL_REGEX.lastIndex = 0 // Reset regex state
+        while ((match = URL_REGEX.exec(text)) !== null) {
+          urlMatches.push({ index: match.index, length: match[0].length, url: match[1] })
+        }
+
+        if (urlMatches.length === 0) {
+          // No URLs found, just add the text normally
+          runs.push({ text: node.value })
+        } else {
+          // Split text around URLs
+          let lastIndex = 0
+          for (const urlMatch of urlMatches) {
+            // Add text before the URL
+            if (urlMatch.index > lastIndex) {
+              runs.push({ text: text.slice(lastIndex, urlMatch.index) })
+            }
+            // Add the URL as a link
+            runs.push({ text: urlMatch.url, link: urlMatch.url })
+            lastIndex = urlMatch.index + urlMatch.length
+          }
+          // Add remaining text after last URL
+          if (lastIndex < text.length) {
+            runs.push({ text: text.slice(lastIndex) })
+          }
+        }
         break
       case 'strong':
         for (const child of node.children) {
@@ -917,7 +1115,14 @@ function extractTextRuns(nodes: PhrasingContent[]): TextRun[] {
           }
         }
         break
+      case 'break':
+        // Hard line break (from `\` at end of line or two trailing spaces)
+        // Insert a line break without creating a new paragraph
+        runs.push({ text: '\n' })
+        break
       default:
+        // Log unknown node types for debugging
+        logger.warn('Unknown inline node type in extractTextRuns', { nodeType: (node as any).type })
         break
     }
   }
