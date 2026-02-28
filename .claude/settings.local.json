@@ -16,7 +16,19 @@
       "WebFetch(domain:www.canva.com)",
       "WebSearch",
       "Bash(qlmanage:*)",
-      "Bash(gcloud run services update:*)"
+      "Bash(gcloud run services update:*)",
+      "WebFetch(domain:www.youtube.com)",
+      "Bash(npx tsc:*)",
+      "Bash(./node_modules/.bin/tsc:*)",
+      "Bash(pnpm run build:*)",
+      "Bash(node_modules/.bin/next build:*)",
+      "Bash(node ./node_modules/next/dist/bin/next build:*)",
+      "Bash(npx playwright install:*)",
+      "Bash(npx tsx:*)",
+      "Bash(cat:*)",
+      "WebFetch(domain:gist.github.com)",
+      "Bash(npm cache clean:*)",
+      "Bash(npx prisma db push:*)"
     ]
   }
 }
