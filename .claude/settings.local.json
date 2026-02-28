@@ -31,7 +31,14 @@
       "Bash(npx prisma db push:*)",
       "Bash(npm config set:*)",
       "Bash(npm config get:*)",
-      "Bash(npm audit:*)"
+      "Bash(npm audit:*)",
+      "Bash(npx next build)",
+      "Bash(rm:*)",
+      "Bash(npm run dev:*)",
+      "Bash(npx prisma generate:*)",
+      "Bash(pkill:*)",
+      "Bash(lsof:*)",
+      "Bash(xargs kill -9)"
     ]
   }
 }
