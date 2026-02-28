@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -7,6 +7,8 @@ import { createGoogleDoc } from '@/lib/google-docs'
 import { uploadImageToDrive } from '@/lib/storage'
 import { randomUUID } from 'crypto'
 import { createLogger } from '@/lib/logger'
+import { checkRateLimit, getClientId, rateLimitHeaders } from '@/lib/rate-limit'
+import { convertRequestSchema, validateMermaidLimits, LIMITS } from '@/lib/validation'
 
 const logger = createLogger('convert-stream')
 
@@ -50,6 +52,61 @@ function createProgressEvent(event: ProgressEvent): string {
 }
 
 export async function POST(request: NextRequest) {
+  // Pre-validate before starting stream
+  const session = await getServerSession(authOptions)
+
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  // Check rate limit before starting expensive streaming operation
+  const clientId = getClientId(request, session.user.id)
+  const rateLimitResult = checkRateLimit(clientId, 'convertStream')
+
+  if (!rateLimitResult.success) {
+    logger.warn('Rate limit exceeded for stream conversion', {
+      userId: session.user.id,
+      retryAfterMs: rateLimitResult.retryAfterMs,
+    })
+    return NextResponse.json(
+      { error: 'Too many requests. Please try again later.' },
+      { status: 429, headers: rateLimitHeaders(rateLimitResult) }
+    )
+  }
+
+  // Validate request body size and schema before starting stream
+  let validatedData: { title: string; markdown: string }
+  try {
+    const contentLength = request.headers.get('content-length')
+    if (contentLength && parseInt(contentLength, 10) > LIMITS.MAX_MARKDOWN_SIZE + 10000) {
+      return NextResponse.json(
+        { error: `Request body too large. Maximum size is ${Math.round(LIMITS.MAX_MARKDOWN_SIZE / 1024)}KB` },
+        { status: 413 }
+      )
+    }
+
+    const body = await request.clone().json()
+    const result = convertRequestSchema.safeParse(body)
+
+    if (!result.success) {
+      const firstError = result.error.issues[0]
+      return NextResponse.json(
+        { error: firstError?.message || 'Validation failed' },
+        { status: 400 }
+      )
+    }
+
+    // Validate mermaid limits
+    const mermaidValidation = validateMermaidLimits(result.data.markdown)
+    if (!mermaidValidation.valid) {
+      return NextResponse.json({ error: mermaidValidation.error }, { status: 400 })
+    }
+
+    validatedData = result.data
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON in request body' }, { status: 400 })
+  }
+
   const encoder = new TextEncoder()
   const conversionStart = Date.now()
 
@@ -66,16 +123,11 @@ export async function POST(request: NextRequest) {
     await writer.close()
   }
 
+  const { title, markdown } = validatedData
+
   // Start processing in background
   ;(async () => {
     try {
-      const session = await getServerSession(authOptions)
-
-      if (!session?.user?.id) {
-        await sendError('Unauthorized')
-        return
-      }
-
       await sendProgress({
         step: 'validating',
         message: 'Validating request...',
@@ -91,14 +143,6 @@ export async function POST(request: NextRequest) {
 
       if (!account?.access_token) {
         await sendError('Google account not linked')
-        return
-      }
-
-      const body = await request.clone().json()
-      const { title, markdown } = body
-
-      if (!title || !markdown) {
-        await sendError('Title and markdown content are required')
         return
       }
 
