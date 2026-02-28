@@ -2,7 +2,7 @@
 
 import { useSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, Suspense } from 'react'
 import Link from 'next/link'
 
 interface Document {
@@ -115,7 +115,7 @@ function Skeleton({ className }: { className?: string }) {
   )
 }
 
-export default function AnalyticsPage() {
+function AnalyticsContent() {
   const { status: authStatus } = useSession()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -652,5 +652,21 @@ export default function AnalyticsPage() {
         }
       `}</style>
     </div>
+  )
+}
+
+function AnalyticsLoadingFallback() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-theme-bg">
+      <div className="w-12 h-12 border-3 border-white/30 border-t-white rounded-full animate-spin" />
+    </div>
+  )
+}
+
+export default function AnalyticsPage() {
+  return (
+    <Suspense fallback={<AnalyticsLoadingFallback />}>
+      <AnalyticsContent />
+    </Suspense>
   )
 }
