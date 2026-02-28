@@ -122,8 +122,13 @@ async function renderMermaidOnPage(page: Awaited<ReturnType<Browser['newPage']>>
       </html>
     `
 
-    await page.setContent(html)
-    await page.waitForSelector('#container svg', { timeout: 10000 })
+    // Use 'domcontentloaded' instead of 'load' to avoid waiting for all resources
+    // Increase timeout for slow CDN or first-time browser launch
+    await page.setContent(html, {
+      waitUntil: 'domcontentloaded',
+      timeout: 60000
+    })
+    await page.waitForSelector('#container svg', { timeout: 30000 })
 
     const container = await page.$('#container')
     if (!container) {
