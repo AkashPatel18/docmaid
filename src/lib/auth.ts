@@ -9,18 +9,18 @@ import { prisma } from './prisma'
  * These must exactly match the scopes configured on the
  * GCP OAuth consent screen to avoid the "unverified app" warning.
  *
- * Scope justifications (for Google verification review):
+ * Scope justifications:
  *   - openid / email / profile : Standard identity scopes for sign-in.
- *   - auth/documents           : Required to create and write Google Docs from Markdown input.
- *   - auth/drive.file          : Required to access Drive files that Docmaid itself creates,
- *                                so we can return the shareable document URL. This scope does
- *                                NOT grant access to any pre-existing files in the user's Drive.
+ *   - auth/drive.file          : Required to create Google Docs and upload images to Drive.
+ *                                This scope grants access only to files that Docmaid creates,
+ *                                NOT any pre-existing files in the user's Drive. Since we only
+ *                                create new documents (never read existing ones), this narrower
+ *                                scope is sufficient and does not require Google verification.
  */
 export const GOOGLE_SCOPES = [
   'openid',
   'email',
   'profile',
-  'https://www.googleapis.com/auth/documents',
   'https://www.googleapis.com/auth/drive.file',
 ].join(' ')
 

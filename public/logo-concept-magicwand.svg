@@ -1,0 +1,50 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background (optional - remove for transparent) -->
+
+  <!-- Document body -->
+  <g transform="translate(80, 80)">
+    <!-- Main document shape -->
+    <path d="M0 24 C0 10.7 10.7 0 24 0 L200 0 L280 80 L280 328 C280 341.3 269.3 352 256 352 L24 352 C10.7 352 0 341.3 0 328 Z" fill="white" stroke="#e2e8f0" stroke-width="8"/>
+
+    <!-- Folded corner -->
+    <path d="M200 0 L200 56 C200 69.3 210.7 80 224 80 L280 80 L200 0 Z" fill="#e2e8f0"/>
+  </g>
+
+  <!-- Magic Wand -->
+  <g transform="translate(280, 60) rotate(45)">
+    <!-- Wand stick -->
+    <rect x="0" y="0" width="12" height="140" rx="6" fill="url(#wandGradient)"/>
+
+    <!-- Wand tip (star) -->
+    <path d="M6 -8 L8 -2 L14 0 L8 2 L6 8 L4 2 L-2 0 L4 -2 Z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1"/>
+  </g>
+
+  <!-- Sparkle burst at contact point -->
+  <g transform="translate(310, 115)">
+    <!-- Main sparkle -->
+    <path d="M0 -20 L4 -4 L20 0 L4 4 L0 20 L-4 4 L-20 0 L-4 -4 Z" fill="url(#sparkleGradient)"/>
+
+    <!-- Small sparkle 1 -->
+    <path d="M30 -25 L32 -21 L36 -20 L32 -19 L30 -15 L28 -19 L24 -20 L28 -21 Z" fill="#a855f7"/>
+
+    <!-- Small sparkle 2 -->
+    <path d="M-25 25 L-23 29 L-19 30 L-23 31 L-25 35 L-27 31 L-31 30 L-27 29 Z" fill="#c084fc"/>
+
+    <!-- Small sparkle 3 -->
+    <path d="M35 20 L36 23 L39 24 L36 25 L35 28 L34 25 L31 24 L34 23 Z" fill="#e9d5ff"/>
+  </g>
+
+  <!-- Gradient definitions -->
+  <defs>
+    <linearGradient id="wandGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#7c3aed"/>
+      <stop offset="100%" style="stop-color:#4c1d95"/>
+    </linearGradient>
+
+    <linearGradient id="sparkleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#c084fc"/>
+      <stop offset="50%" style="stop-color:#a855f7"/>
+      <stop offset="100%" style="stop-color:#7c3aed"/>
+    </linearGradient>
+  </defs>
+</svg>
