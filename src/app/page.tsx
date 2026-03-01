@@ -69,11 +69,7 @@ export default function Home() {
         <nav className="fixed top-0 left-0 right-0 z-50 nav-glass">
           <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="logo-container">
-                <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </div>
+              <img src="/logo.png" alt="Docmaid" className="w-8 h-8 rounded-lg" />
               <span className="font-display font-bold text-xl text-white">Docmaid</span>
             </div>
             <div className="flex items-center gap-4">
@@ -401,11 +397,7 @@ flowchart TD
         <footer className="py-8 px-6 nav-glass" style={{ borderTop: '1px solid var(--border-light)', borderBottom: 'none' }}>
           <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <div className="logo-container-sm">
-                <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-              </div>
+              <img src="/logo.png" alt="Docmaid" className="w-6 h-6 rounded-md" />
               <span className="font-display font-semibold text-white">Docmaid</span>
             </div>
             <div className="flex items-center gap-6">

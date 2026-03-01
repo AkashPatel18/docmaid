@@ -1,13 +1,37 @@
 <svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
-  <!-- Rounded purple background -->
-  <rect width="512" height="512" rx="96" fill="#6c13e7"/>
+  <!-- Purple rounded background -->
+  <rect width="512" height="512" rx="96" fill="url(#bgGradient)"/>
 
-  <!-- Document shape (white) -->
-  <g transform="translate(96, 64)">
+  <!-- Document shape (white) - centered -->
+  <g transform="translate(136, 108)">
     <!-- Main document body -->
-    <path d="M0 40 C0 17.9 17.9 0 40 0 L200 0 L320 120 L320 344 C320 366.1 302.1 384 280 384 L40 384 C17.9 384 0 366.1 0 344 Z" fill="white"/>
+    <path d="M0 28 C0 12.5 12.5 0 28 0 L170 0 L240 70 L240 268 C240 283.5 227.5 296 212 296 L28 296 C12.5 296 0 283.5 0 268 Z" fill="white"/>
 
     <!-- Folded corner -->
-    <path d="M200 0 L200 80 C200 102.1 217.9 120 240 120 L320 120 L200 0 Z" fill="#d4d4d8"/>
+    <path d="M170 0 L170 42 C170 57.5 182.5 70 198 70 L240 70 L170 0 Z" fill="#c4b5fd"/>
   </g>
+
+  <!-- Magic wand (simplified) -->
+  <g transform="translate(340, 95) rotate(45)">
+    <rect x="-5" y="0" width="10" height="90" rx="5" fill="#fbbf24"/>
+    <!-- Star tip -->
+    <circle cx="0" cy="-6" r="10" fill="#fcd34d"/>
+  </g>
+
+  <!-- Sparkles -->
+  <g fill="white">
+    <!-- Main sparkle -->
+    <path transform="translate(370, 140)" d="M0 -16 L3 -3 L16 0 L3 3 L0 16 L-3 3 L-16 0 L-3 -3 Z"/>
+    <!-- Small sparkle -->
+    <path transform="translate(410, 100)" d="M0 -8 L2 -2 L8 0 L2 2 L0 8 L-2 2 L-8 0 L-2 -2 Z"/>
+    <!-- Tiny sparkle -->
+    <path transform="translate(395, 180)" d="M0 -6 L1.5 -1.5 L6 0 L1.5 1.5 L0 6 L-1.5 1.5 L-6 0 L-1.5 -1.5 Z"/>
+  </g>
+
+  <defs>
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#7c3aed"/>
+      <stop offset="100%" style="stop-color:#5b21b6"/>
+    </linearGradient>
+  </defs>
 </svg>
