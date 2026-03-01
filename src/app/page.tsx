@@ -2,10 +2,11 @@
 
 import { useSession, signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useMemo, useCallback, memo } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { Header } from '@/components/Header'
-import { useScrollReveal, useParallax, useMousePosition } from '@/hooks/useAnimations'
+import { useScrollReveal } from '@/hooks/useAnimations'
 
 // Animated Section Component
 function AnimatedSection({
@@ -34,7 +35,7 @@ function AnimatedSection({
   )
 }
 
-// Animated Card with 3D tilt effect
+// Animated Card with 3D tilt effect - debounced for performance
 function TiltCard({
   children,
   className = '',
@@ -44,28 +45,51 @@ function TiltCard({
 }) {
   const cardRef = useRef<HTMLDivElement>(null)
   const [transform, setTransform] = useState('')
+  const rafRef = useRef<number | null>(null)
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return
-    const rect = cardRef.current.getBoundingClientRect()
-    const x = e.clientX - rect.left
-    const y = e.clientY - rect.top
-    const centerX = rect.width / 2
-    const centerY = rect.height / 2
-    const rotateX = (y - centerY) / 20
-    const rotateY = (centerX - x) / 20
 
-    setTransform(`perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`)
-  }
+    // Cancel any pending animation frame
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current)
+    }
 
-  const handleMouseLeave = () => {
+    // Use requestAnimationFrame for smooth, throttled updates
+    rafRef.current = requestAnimationFrame(() => {
+      if (!cardRef.current) return
+      const rect = cardRef.current.getBoundingClientRect()
+      const x = e.clientX - rect.left
+      const y = e.clientY - rect.top
+      const centerX = rect.width / 2
+      const centerY = rect.height / 2
+      const rotateX = (y - centerY) / 20
+      const rotateY = (centerX - x) / 20
+
+      setTransform(`perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.02)`)
+    })
+  }, [])
+
+  const handleMouseLeave = useCallback(() => {
+    if (rafRef.current) {
+      cancelAnimationFrame(rafRef.current)
+    }
     setTransform('')
-  }
+  }, [])
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current)
+      }
+    }
+  }, [])
 
   return (
     <div
       ref={cardRef}
-      className={`transition-transform duration-300 ease-out ${className}`}
+      className={`transition-transform duration-300 ease-out will-change-transform ${className}`}
       style={{ transform }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
@@ -75,101 +99,67 @@ function TiltCard({
   )
 }
 
-// Floating Particles with better animation
-function FloatingParticles() {
-  return (
-    <div className="fixed inset-0 overflow-hidden pointer-events-none">
-      {[...Array(50)].map((_, i) => {
-        const size = 2 + Math.random() * 4
-        const duration = 15 + Math.random() * 20
-        const delay = Math.random() * 10
-        const startX = Math.random() * 100
-        const startY = Math.random() * 100
+// Floating Particles - memoized for performance
+const FloatingParticles = memo(function FloatingParticles() {
+  const particles = useMemo(() => [
+    { size: 3, x: 10, y: 20, opacity: 0.2 },
+    { size: 4, x: 85, y: 15, opacity: 0.25 },
+    { size: 2, x: 30, y: 70, opacity: 0.2 },
+    { size: 5, x: 70, y: 40, opacity: 0.25 },
+    { size: 3, x: 45, y: 85, opacity: 0.2 },
+    { size: 4, x: 15, y: 55, opacity: 0.25 },
+    { size: 2, x: 90, y: 75, opacity: 0.2 },
+    { size: 3, x: 55, y: 25, opacity: 0.25 },
+    { size: 4, x: 25, y: 90, opacity: 0.2 },
+    { size: 3, x: 75, y: 60, opacity: 0.25 },
+  ], [])
 
-        return (
-          <div
-            key={i}
-            className="absolute rounded-full"
-            style={{
-              width: `${size}px`,
-              height: `${size}px`,
-              background: `rgba(255, 255, 255, ${0.1 + Math.random() * 0.3})`,
-              left: `${startX}%`,
-              top: `${startY}%`,
-              animation: `float-slow ${duration}s ease-in-out infinite`,
-              animationDelay: `${delay}s`,
-              boxShadow: Math.random() > 0.7 ? '0 0 10px rgba(255,255,255,0.3)' : 'none',
-            }}
-          />
-        )
-      })}
+  return (
+    <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+      {particles.map((p, i) => (
+        <div
+          key={i}
+          className="absolute rounded-full will-change-transform"
+          style={{
+            width: `${p.size}px`,
+            height: `${p.size}px`,
+            background: `rgba(255, 255, 255, ${p.opacity})`,
+            left: `${p.x}%`,
+            top: `${p.y}%`,
+          }}
+        />
+      ))}
     </div>
   )
-}
+})
 
-// Animated Gradient Orbs with parallax
-function GradientOrbs() {
-  const parallax = useParallax(0.3)
-
+// Gradient Orbs - memoized, no blur filters
+const GradientOrbs = memo(function GradientOrbs() {
   return (
-    <div className="fixed inset-0 overflow-hidden pointer-events-none">
+    <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
       <div
-        className="absolute w-[700px] h-[700px] rounded-full animate-morph"
+        className="absolute w-[700px] h-[700px] rounded-full will-change-transform"
         style={{
-          top: `calc(-15% - ${parallax * 0.5}px)`,
+          top: '-15%',
           left: '-10%',
-          background: 'radial-gradient(circle, rgba(59, 130, 246, 0.2), transparent 70%)',
-          filter: 'blur(40px)',
+          background: 'radial-gradient(circle, rgba(59, 130, 246, 0.15), transparent 60%)',
         }}
       />
       <div
-        className="absolute w-[600px] h-[600px] rounded-full animate-morph"
+        className="absolute w-[600px] h-[600px] rounded-full will-change-transform"
         style={{
-          bottom: `calc(5% + ${parallax * 0.3}px)`,
+          bottom: '5%',
           right: '-10%',
-          background: 'radial-gradient(circle, rgba(139, 92, 246, 0.2), transparent 70%)',
-          filter: 'blur(40px)',
-          animationDelay: '2s',
-        }}
-      />
-      <div
-        className="absolute w-[500px] h-[500px] rounded-full animate-morph"
-        style={{
-          top: `calc(40% - ${parallax * 0.2}px)`,
-          left: '30%',
-          background: 'radial-gradient(circle, rgba(59, 130, 246, 0.15), transparent 70%)',
-          filter: 'blur(60px)',
-          animationDelay: '4s',
-          opacity: 0.6,
+          background: 'radial-gradient(circle, rgba(139, 92, 246, 0.15), transparent 60%)',
         }}
       />
     </div>
   )
-}
+})
 
-// Mouse follower glow
+// Mouse glow - disabled for performance
 function MouseGlow() {
-  const { x, y } = useMousePosition()
-  const [isVisible, setIsVisible] = useState(false)
-
-  useEffect(() => {
-    setIsVisible(true)
-  }, [])
-
-  if (!isVisible) return null
-
-  return (
-    <div
-      className="fixed w-[400px] h-[400px] rounded-full pointer-events-none z-0 transition-opacity duration-300"
-      style={{
-        left: x - 200,
-        top: y - 200,
-        background: 'radial-gradient(circle, rgba(139, 92, 246, 0.08), transparent 70%)',
-        filter: 'blur(40px)',
-        opacity: 0.8,
-      }}
-    />
-  )
+  return null
 }
 
 export default function Home() {
@@ -212,22 +202,16 @@ export default function Home() {
         {/* Hero Section */}
         <section className="pt-32 pb-20 px-6">
           <div className="max-w-4xl mx-auto text-center">
-            {/* Animated Badge */}
-            <div
-              className="badge-primary mb-8 animate-fade-in-up animate-glow-pulse"
-              style={{ animationDelay: '0ms' }}
-            >
-              <span className="badge-pulse" />
+            {/* Badge */}
+            <div className="badge-primary mb-8">
+              <span className="w-2 h-2 rounded-full bg-blue-400" />
               <span>Stop copy-pasting. Start converting.</span>
             </div>
 
-            {/* Animated Headline */}
-            <h1
-              className="font-display text-5xl md:text-6xl lg:text-7xl font-bold text-white mb-6 animate-blur-in text-balance"
-              style={{ animationDelay: '100ms' }}
-            >
+            {/* Headline */}
+            <h1 className="font-display text-5xl md:text-6xl lg:text-7xl font-bold text-white mb-6 text-balance">
               Markdown to Google Docs,{' '}
-              <span className="gradient-text-animated">Without the Pain</span>
+              <span className="text-gradient">Without the Pain</span>
             </h1>
 
             {/* Subtitle with stagger */}
@@ -248,7 +232,7 @@ export default function Home() {
               <button
                 onClick={handleSignIn}
                 disabled={isLoading}
-                className="btn-gradient btn-shimmer px-8 py-4 text-lg group"
+                className="btn-gradient px-8 py-4 text-lg group"
               >
                 {isLoading ? (
                   <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -323,10 +307,10 @@ flowchart TD
                       <span className="text-xs text-white/40">Google Docs</span>
                     </div>
                     <div className="space-y-2">
-                      <div className="h-4 bg-white rounded w-1/2 animate-pulse" />
+                      <div className="h-4 bg-white rounded w-1/2" />
                       <div className="h-3 bg-white/20 rounded w-3/4" />
                       <div className="h-3 bg-white/20 rounded w-full" />
-                      <div className="h-16 rounded-lg mt-3 flex items-center justify-center animate-glow-pulse" style={{ background: 'var(--color-blue-subtle)' }}>
+                      <div className="h-16 rounded-lg mt-3 flex items-center justify-center" style={{ background: 'var(--color-blue-subtle)' }}>
                         <span className="text-xs text-theme-blue-light">Rendered Diagram</span>
                       </div>
                     </div>
@@ -335,7 +319,7 @@ flowchart TD
 
                 {/* Animated Arrow */}
                 <div className="hidden md:flex justify-center -mt-4 -mb-2">
-                  <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center animate-bounce-subtle shadow-lg">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-r from-blue-500 to-purple-500 flex items-center justify-center shadow-lg">
                     <svg className="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                     </svg>
@@ -490,7 +474,7 @@ flowchart TD
                 { num: '3', title: 'Share with Anyone', desc: 'Your Google Doc is ready. Share the link with stakeholders, managers, or anyone.' },
               ].map((step, i) => (
                 <AnimatedSection key={i} className="text-center" delay={i * 150}>
-                  <div className="step-number animate-glow-pulse group-hover:scale-110 transition-transform">
+                  <div className="step-number">
                     {step.num}
                   </div>
                   <h3 className="font-display font-bold text-lg text-white mb-2">{step.title}</h3>
@@ -530,7 +514,7 @@ flowchart TD
         {/* CTA Section */}
         <section className="py-20 px-6">
           <AnimatedSection>
-            <div className="max-w-3xl mx-auto cta-section animate-glow-pulse">
+            <div className="max-w-3xl mx-auto cta-section">
               <h2 className="font-display text-3xl md:text-4xl font-bold text-white mb-6">
                 Stop Wasting Time on Formatting
               </h2>
@@ -540,7 +524,7 @@ flowchart TD
               <button
                 onClick={handleSignIn}
                 disabled={isLoading}
-                className="btn-white btn-shimmer group"
+                className="btn-white group"
               >
                 {isLoading ? (
                   <div className="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin" />
@@ -562,10 +546,12 @@ flowchart TD
         <footer className="py-8 px-6 nav-glass" style={{ borderTop: '1px solid var(--border-light)', borderBottom: 'none' }}>
           <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2 group">
-              <img
+              <Image
                 src="/logo.png"
                 alt="Docmaid"
-                className="w-6 h-6 rounded-md transition-transform group-hover:scale-110"
+                width={24}
+                height={24}
+                className="rounded-md transition-transform group-hover:scale-110"
               />
               <span className="font-display font-semibold text-white">Docmaid</span>
             </div>

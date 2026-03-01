@@ -4,6 +4,18 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['playwright'],
   },
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'lh3.googleusercontent.com',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.googleusercontent.com',
+      },
+    ],
+  },
 
   // Security headers
   async headers() {

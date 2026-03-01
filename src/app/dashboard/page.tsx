@@ -4,9 +4,26 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { MarkdownPreview } from '@/components/MarkdownPreview'
-import { ConversionProgress } from '@/components/ConversionProgress'
+import dynamic from 'next/dynamic'
 import { Header } from '@/components/Header'
+
+// Dynamic imports for heavy components - reduces initial bundle size
+const MarkdownPreview = dynamic(
+  () => import('@/components/MarkdownPreview').then(mod => mod.MarkdownPreview),
+  {
+    loading: () => (
+      <div className="flex items-center justify-center h-full">
+        <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+      </div>
+    ),
+    ssr: false,
+  }
+)
+
+const ConversionProgress = dynamic(
+  () => import('@/components/ConversionProgress').then(mod => mod.ConversionProgress),
+  { ssr: false }
+)
 
 interface Document {
   id: string

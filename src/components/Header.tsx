@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useSession, signIn, signOut } from 'next-auth/react'
 
 interface HeaderProps {
@@ -68,10 +69,13 @@ export function Header({ variant = 'default', maxWidth = '6xl', showBetaBadge = 
       <div className={`${maxWidthClass} mx-auto px-4 sm:px-6 py-4 flex items-center justify-between`}>
         <div className="flex items-center gap-3">
           <Link href="/" className="flex items-center gap-2 group">
-            <img
+            <Image
               src="/logo.png"
               alt="Docmaid"
-              className={`w-8 h-8 rounded-lg transition-transform group-hover:scale-110 ${showLoading ? 'animate-pulse' : ''}`}
+              width={32}
+              height={32}
+              priority
+              className={`rounded-lg transition-transform group-hover:scale-110 ${showLoading ? 'animate-pulse' : ''}`}
             />
             <span className="font-display font-bold text-xl text-white">Docmaid</span>
           </Link>
@@ -140,10 +144,12 @@ export function Header({ variant = 'default', maxWidth = '6xl', showBetaBadge = 
             <>
               <div className="hidden sm:flex items-center gap-3">
                 {session.user?.image && (
-                  <img
+                  <Image
                     src={session.user.image}
                     alt=""
-                    className={`w-8 h-8 rounded-full transition-opacity ${isAuthLoading ? 'opacity-50' : ''}`}
+                    width={32}
+                    height={32}
+                    className={`rounded-full transition-opacity ${isAuthLoading ? 'opacity-50' : ''}`}
                     style={{ border: '2px solid var(--color-purple-glow)' }}
                   />
                 )}
