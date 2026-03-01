@@ -173,7 +173,8 @@ export async function POST(request: NextRequest) {
         await sendProgress({
           step: 'extracting_mermaid',
           message: 'Extracting mermaid diagrams...',
-          progress: 15
+          progress: 15,
+          details: { documentId: document.id }
         })
 
         const { blocks, cleanMarkdown } = extractMermaidBlocks(markdown)

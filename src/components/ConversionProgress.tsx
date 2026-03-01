@@ -97,6 +97,35 @@ export function ConversionProgress({
     setIsComplete(false)
 
     const controller = new AbortController()
+    let streamCompleted = false
+    let documentId: string | null = null
+
+    // Fallback polling to check document status if stream ends unexpectedly
+    const pollForCompletion = async () => {
+      if (streamCompleted || !documentId) return
+
+      try {
+        const res = await fetch('/api/convert')
+        const data = await res.json()
+        const doc = data.documents?.find((d: any) => d.id === documentId)
+
+        if (doc?.status === 'completed' && doc.googleDocUrl) {
+          setIsComplete(true)
+          setCurrentStep(STEPS.length)
+          setProgress(100)
+          setCurrentMessage('Document created successfully!')
+          setDocUrl(doc.googleDocUrl)
+          onCompleteRef.current(doc.googleDocUrl)
+          streamCompleted = true
+        } else if (doc?.status === 'failed') {
+          setError('Conversion failed')
+          onErrorRef.current('Conversion failed')
+          streamCompleted = true
+        }
+      } catch (e) {
+        console.error('Polling error:', e)
+      }
+    }
 
     const startConversion = async () => {
       try {
@@ -127,6 +156,10 @@ export function ConversionProgress({
             if (line.startsWith('data: ')) {
               try {
                 const event: ProgressEvent = JSON.parse(line.slice(6))
+                // Capture documentId for fallback polling
+                if (event.details?.documentId) {
+                  documentId = event.details.documentId
+                }
                 handleProgressEvent(event)
               } catch (e) {
                 console.error('Failed to parse event:', e)
@@ -134,10 +167,31 @@ export function ConversionProgress({
             }
           }
         }
+
+        // Stream ended - check if we got a completion event
+        if (!streamCompleted && !isComplete && !error) {
+          // Stream ended without completion, poll for status
+          setCurrentMessage('Finalizing document...')
+          // Poll a few times with increasing delays
+          for (let i = 0; i < 5 && !streamCompleted; i++) {
+            await new Promise(r => setTimeout(r, 1000 * (i + 1)))
+            await pollForCompletion()
+          }
+        }
       } catch (err: any) {
         if (err.name !== 'AbortError') {
-          setError(err.message || 'Conversion failed')
-          onErrorRef.current(err.message || 'Conversion failed')
+          // Connection error - try polling as fallback
+          if (documentId && !streamCompleted) {
+            setCurrentMessage('Connection lost, checking status...')
+            for (let i = 0; i < 3 && !streamCompleted; i++) {
+              await new Promise(r => setTimeout(r, 2000))
+              await pollForCompletion()
+            }
+          }
+          if (!streamCompleted) {
+            setError(err.message || 'Conversion failed')
+            onErrorRef.current(err.message || 'Conversion failed')
+          }
         }
       }
     }
@@ -149,12 +203,14 @@ export function ConversionProgress({
       if (event.step === 'error') {
         setError(event.message)
         onErrorRef.current(event.message)
+        streamCompleted = true
         return
       }
 
       if (event.step === 'complete') {
         setIsComplete(true)
         setCurrentStep(STEPS.length)
+        streamCompleted = true
         if (event.details?.docUrl) {
           setDocUrl(event.details.docUrl)
           onCompleteRef.current(event.details.docUrl)

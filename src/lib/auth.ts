@@ -47,12 +47,13 @@ export const authOptions: NextAuthOptions = {
       }
       return session
     },
-    async jwt({ token, account }) {
-      if (account) {
-        token.accessToken = account.access_token
-        token.refreshToken = account.refresh_token
+    async redirect({ url, baseUrl }) {
+      // After sign-in, always redirect to dashboard
+      // This ensures the session is established before the redirect completes
+      if (url.startsWith(baseUrl)) {
+        return `${baseUrl}/dashboard`
       }
-      return token
+      return baseUrl
     },
   },
   pages: {

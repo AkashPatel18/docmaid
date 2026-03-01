@@ -80,7 +80,7 @@ export default function Home() {
                 Blog
               </Link>
               <button
-                onClick={() => signIn('google')}
+                onClick={() => signIn('google', { callbackUrl: '/dashboard' })}
                 className="px-4 py-2 rounded-xl text-sm font-medium text-white/70 hover:text-white transition-all duration-300 hover:bg-white/10"
               >
                 Sign in
@@ -119,7 +119,7 @@ export default function Home() {
               style={{ animationDelay: '300ms' }}
             >
               <button
-                onClick={() => signIn('google')}
+                onClick={() => signIn('google', { callbackUrl: '/dashboard' })}
                 className="btn-gradient px-8 py-4 text-lg"
               >
                 <svg className="w-5 h-5" viewBox="0 0 24 24">
@@ -379,7 +379,7 @@ flowchart TD
               Your PRDs deserve better than copy-paste formatting hell. Convert in seconds, not hours.
             </p>
             <button
-              onClick={() => signIn('google')}
+              onClick={() => signIn('google', { callbackUrl: '/dashboard' })}
               className="btn-white"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
