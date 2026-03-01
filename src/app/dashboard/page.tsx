@@ -272,6 +272,18 @@ export default function Dashboard() {
                 <span className="text-sm text-theme-text-muted">{session?.user?.email}</span>
               </div>
               <Link
+                href="/blog"
+                className="px-3 py-1.5 rounded-lg text-sm font-medium text-theme-text-secondary hover:text-white hover:bg-white/10 transition-all duration-300"
+              >
+                Blog
+              </Link>
+              {/* <Link
+                href="/monitor"
+                className="px-3 py-1.5 rounded-lg text-sm font-medium text-theme-text-secondary hover:text-white hover:bg-white/10 transition-all duration-300"
+              >
+                Monitor
+              </Link> */}
+              <Link
                 href="/analytics"
                 className="px-3 py-1.5 rounded-lg text-sm font-medium text-theme-text-secondary hover:text-white hover:bg-white/10 transition-all duration-300"
               >

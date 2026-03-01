@@ -72,12 +72,20 @@ export default function Home() {
               <img src="/logo.png" alt="Docmaid" className="w-8 h-8 rounded-lg" />
               <span className="font-display font-bold text-xl text-white">Docmaid</span>
             </div>
-            <button
-              onClick={() => signIn('google')}
-              className="px-4 py-2 rounded-xl text-sm font-medium text-white/70 hover:text-white transition-all duration-300 hover:bg-white/10"
-            >
-              Sign in
-            </button>
+            <div className="flex items-center gap-4">
+              <Link
+                href="/blog"
+                className="px-4 py-2 rounded-xl text-sm font-medium text-white/70 hover:text-white transition-all duration-300 hover:bg-white/10"
+              >
+                Blog
+              </Link>
+              <button
+                onClick={() => signIn('google')}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-white/70 hover:text-white transition-all duration-300 hover:bg-white/10"
+              >
+                Sign in
+              </button>
+            </div>
           </div>
         </nav>
 
@@ -393,8 +401,20 @@ flowchart TD
               <span className="font-display font-semibold text-white">Docmaid</span>
             </div>
             <div className="flex items-center gap-6">
-              <Link href="/privacy" className="text-sm text-theme-text-subtle hover:text-white transition-colors">Privacy Policy</Link>
-              <Link href="/terms" className="text-sm text-theme-text-subtle hover:text-white transition-colors">Terms of Service</Link>
+              <a
+                href="https://x.com/getdocmaid"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-theme-text-subtle hover:text-white transition-colors"
+                aria-label="Follow us on X"
+              >
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                </svg>
+              </a>
+              <Link href="/blog" className="text-sm text-theme-text-subtle hover:text-white transition-colors">Blog</Link>
+              <Link href="/privacy" className="text-sm text-theme-text-subtle hover:text-white transition-colors">Privacy</Link>
+              <Link href="/terms" className="text-sm text-theme-text-subtle hover:text-white transition-colors">Terms</Link>
             </div>
           </div>
         </footer>

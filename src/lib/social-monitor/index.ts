@@ -1,0 +1,6 @@
+export { MONITOR_CONFIG } from './config'
+export { twitterClient } from './twitter-client'
+export type { Tweet, TwitterUser, SearchResult } from './twitter-client'
+export { monitorService } from './monitor-service'
+export type { EngagementOpportunity, DailyDigest } from './monitor-service'
+export { sendDigestEmail, generateDigestEmail } from './email-digest'
