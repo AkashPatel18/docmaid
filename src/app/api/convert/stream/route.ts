@@ -44,6 +44,9 @@ interface ProgressEvent {
     current?: number
     total?: number
     mermaidIndex?: number
+    documentId?: string
+    docUrl?: string
+    conversionTimeMs?: number
   }
 }
 
@@ -263,7 +266,6 @@ export async function POST(request: NextRequest) {
           message: 'Document created successfully!',
           progress: 100,
           details: {
-            // @ts-ignore - adding custom fields for completion
             docUrl,
             documentId: document.id,
             conversionTimeMs,

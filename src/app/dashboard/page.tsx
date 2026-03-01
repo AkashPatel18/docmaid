@@ -1,11 +1,12 @@
 'use client'
 
-import { useSession, signOut } from 'next-auth/react'
+import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { MarkdownPreview } from '@/components/MarkdownPreview'
 import { ConversionProgress } from '@/components/ConversionProgress'
+import { Header } from '@/components/Header'
 
 interface Document {
   id: string
@@ -250,54 +251,7 @@ export default function Dashboard() {
       {/* Content */}
       <div className="relative z-10">
         {/* Header */}
-        <header className="sticky top-0 z-20 nav-glass">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <img src="/logo.png" alt="Docmaid" className="w-8 h-8 rounded-lg" />
-                <span className="font-display font-bold text-xl text-white">Docmaid</span>
-              </div>
-              <span className="badge-beta">Beta</span>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="hidden sm:flex items-center gap-3">
-                {session?.user?.image && (
-                  <img
-                    src={session.user.image}
-                    alt=""
-                    className="w-8 h-8 rounded-full"
-                    style={{ border: '2px solid var(--color-purple-glow)' }}
-                  />
-                )}
-                <span className="text-sm text-theme-text-muted">{session?.user?.email}</span>
-              </div>
-              <Link
-                href="/blog"
-                className="px-3 py-1.5 rounded-lg text-sm font-medium text-theme-text-secondary hover:text-white hover:bg-white/10 transition-all duration-300"
-              >
-                Blog
-              </Link>
-              {/* <Link
-                href="/monitor"
-                className="px-3 py-1.5 rounded-lg text-sm font-medium text-theme-text-secondary hover:text-white hover:bg-white/10 transition-all duration-300"
-              >
-                Monitor
-              </Link> */}
-              <Link
-                href="/analytics"
-                className="px-3 py-1.5 rounded-lg text-sm font-medium text-theme-text-secondary hover:text-white hover:bg-white/10 transition-all duration-300"
-              >
-                Analytics
-              </Link>
-              <button
-                onClick={() => signOut()}
-                className="px-3 py-1.5 rounded-lg text-sm font-medium text-theme-text-secondary hover:text-white hover:bg-white/10 transition-all duration-300"
-              >
-                Sign out
-              </button>
-            </div>
-          </div>
-        </header>
+        <Header variant="dashboard" maxWidth="7xl" showBetaBadge />
 
         <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6">
           {/* Title Input */}
