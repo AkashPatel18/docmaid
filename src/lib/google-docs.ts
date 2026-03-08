@@ -1220,12 +1220,16 @@ function insertTextRun(builder: DocBuilder, run: TextRun): void {
   const textStyle: docs_v1.Schema$TextStyle = {}
   const fields: string[] = []
 
-  // Explicitly set bold/italic to prevent inheritance from previous text
+  // Explicitly set bold/italic/underline to prevent inheritance from previous text
   textStyle.bold = run.bold || false
   fields.push('bold')
 
   textStyle.italic = run.italic || false
   fields.push('italic')
+
+  // CRITICAL: Explicitly set underline to prevent inheritance from previous links
+  textStyle.underline = run.link ? true : false
+  fields.push('underline')
 
   if (run.strikethrough) {
     textStyle.strikethrough = true
@@ -1250,8 +1254,8 @@ function insertTextRun(builder: DocBuilder, run: TextRun): void {
     textStyle.foregroundColor = {
       color: { rgbColor: DOCUMENT_STYLES.colors.link },
     }
-    textStyle.underline = true
-    fields.push('link', 'foregroundColor', 'underline')
+    // underline already set to true above
+    fields.push('link', 'foregroundColor')
   }
 
   // Always apply style update to prevent inheriting previous formatting
