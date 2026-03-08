@@ -1,5 +1,6 @@
 import { google } from 'googleapis'
 import { Readable } from 'stream'
+import { prisma } from './prisma'
 
 /**
  * Uploads an image to the user's Google Drive and returns a URL accessible to Google Docs.
@@ -15,7 +16,8 @@ export async function uploadImageToDrive(
   accessToken: string,
   refreshToken: string | null,
   buffer: Buffer,
-  filename: string
+  filename: string,
+  accountId: string
 ): Promise<string> {
   const oauth2Client = new google.auth.OAuth2(
     process.env.GOOGLE_CLIENT_ID,
@@ -24,6 +26,17 @@ export async function uploadImageToDrive(
   oauth2Client.setCredentials({
     access_token: accessToken,
     refresh_token: refreshToken,
+  })
+
+  // Persist refreshed access tokens back to the DB so long-lived sessions
+  // continue working after the initial token expires (typically 1 hour).
+  oauth2Client.on('tokens', async (tokens) => {
+    if (tokens.access_token) {
+      await prisma.account.update({
+        where: { id: accountId },
+        data: { access_token: tokens.access_token },
+      })
+    }
   })
 
   const drive = google.drive({ version: 'v3', auth: oauth2Client })

@@ -131,50 +131,48 @@ interface DocBuilder {
 // Brand colors matching MarkdownPreview.tsx
 // Primary purple: #6c13e7 (primary-600)
 // Primary light: #ede5ff (primary-50)
+// Claude Artifact / GitHub-flavored markdown styling
+// Based on: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto
 const DOCUMENT_STYLES = {
-  lineSpacing: 115, // 1.15 line spacing (Google Docs default)
+  lineSpacing: 160, // 1.6 line spacing (matches Claude artifacts)
   paragraphSpacing: {
-    afterHeading: { magnitude: 8, unit: 'PT' as const },
-    afterParagraph: { magnitude: 11, unit: 'PT' as const },
-    afterList: { magnitude: 11, unit: 'PT' as const },
-    afterCodeBlock: { magnitude: 14, unit: 'PT' as const },
-    afterTable: { magnitude: 14, unit: 'PT' as const },
+    afterHeading: { magnitude: 16, unit: 'PT' as const },
+    afterParagraph: { magnitude: 16, unit: 'PT' as const },
+    afterList: { magnitude: 16, unit: 'PT' as const },
+    afterCodeBlock: { magnitude: 16, unit: 'PT' as const },
+    afterTable: { magnitude: 16, unit: 'PT' as const },
   },
   fonts: {
-    body: 'Arial',
-    code: 'Roboto Mono',
+    body: 'Arial', // Closest to -apple-system in Google Docs
+    code: 'Consolas', // Matches 'SFMono-Regular', Consolas
     bodySize: 11,
-    codeSize: 10,
+    codeSize: 9.35, // 85% of 11pt = 9.35pt
   },
   colors: {
-    text: { red: 0.07, green: 0.07, blue: 0.07 },           // gray-900
-    // Code blocks - dark theme matching preview's gray-900 bg
-    codeBackground: { red: 0.11, green: 0.14, blue: 0.17 }, // #1c242c (dark)
-    codeText: { red: 0.95, green: 0.96, blue: 0.96 },       // gray-100 (light text)
-    // Tables
-    tableBorder: { red: 0.88, green: 0.88, blue: 0.90 },    // border color
-    tableHeaderBg: { red: 0.97, green: 0.97, blue: 0.98 },  // gray-50
-    // Brand colors
-    primary600: { red: 0.42, green: 0.07, blue: 0.91 },     // #6c13e7 (purple)
-    primary700: { red: 0.35, green: 0.05, blue: 0.78 },     // darker purple
-    primary50: { red: 0.93, green: 0.90, blue: 1.0 },       // #ede5ff (light purple tint)
-    primary100: { red: 0.88, green: 0.82, blue: 0.98 },     // slightly darker tint
-    // Links - use brand purple instead of generic blue
-    link: { red: 0.42, green: 0.07, blue: 0.91 },           // primary-600
-    // Blockquotes - brand purple border
-    blockquoteBorder: { red: 0.42, green: 0.07, blue: 0.91 }, // primary-600
-    blockquoteText: { red: 0.27, green: 0.27, blue: 0.27 },   // gray-700
-    // Inline code
-    inlineCodeBg: { red: 0.95, green: 0.95, blue: 0.96 },   // gray-100
-    inlineCodeText: { red: 0.42, green: 0.07, blue: 0.91 }, // primary-700
-    // Headings
-    headingBorder: { red: 0.88, green: 0.88, blue: 0.90 },  // border color
+    text: { red: 0.14, green: 0.16, blue: 0.18 },           // #24292e (Claude/GitHub text)
+    // Code blocks - GitHub light theme
+    codeBackground: { red: 0.965, green: 0.973, blue: 0.980 }, // #f6f8fa (GitHub code bg)
+    codeText: { red: 0.14, green: 0.16, blue: 0.18 },       // #24292e (same as body text)
+    // Tables - GitHub style
+    tableBorder: { red: 0.875, green: 0.886, blue: 0.898 }, // #dfe2e5 (GitHub border)
+    tableHeaderBg: { red: 0.965, green: 0.973, blue: 0.980 }, // #f6f8fa (GitHub header)
+    // Links - GitHub blue (not purple)
+    link: { red: 0.012, green: 0.400, blue: 0.839 },        // #0366d6 (GitHub link blue)
+    // Blockquotes - GitHub style
+    blockquoteBorder: { red: 0.875, green: 0.886, blue: 0.898 }, // #dfe2e5 (light gray)
+    blockquoteText: { red: 0.416, green: 0.451, blue: 0.490 },   // #6a737d (muted gray)
+    // Inline code - GitHub style
+    inlineCodeBg: { red: 0.965, green: 0.973, blue: 0.980 }, // #f6f8fa (same as code blocks)
+    inlineCodeText: { red: 0.14, green: 0.16, blue: 0.18 },  // #24292e (same as body)
+    // Headings - GitHub style
+    headingText: { red: 0.102, green: 0.102, blue: 0.102 },  // #1a1a1a (darker for headings)
+    headingBorder: { red: 0.933, green: 0.933, blue: 0.933 }, // #eee (light border)
   },
   headings: {
-    h1: { size: 24, bold: true, borderWidth: 1 },
-    h2: { size: 18, bold: true, borderWidth: 1 },
-    h3: { size: 14, bold: true, borderWidth: 0 },
-    h4: { size: 12, bold: true, borderWidth: 0 },
+    h1: { size: 22, bold: true, borderWidth: 1 },  // 2em of 11pt = 22pt
+    h2: { size: 16.5, bold: true, borderWidth: 1 }, // 1.5em of 11pt = 16.5pt
+    h3: { size: 13.75, bold: true, borderWidth: 0 }, // 1.25em of 11pt = 13.75pt
+    h4: { size: 11, bold: true, borderWidth: 0 },   // 1em of 11pt = 11pt
     h5: { size: 11, bold: true, borderWidth: 0 },
     h6: { size: 11, bold: true, borderWidth: 0 },
   },
@@ -287,17 +285,16 @@ function processHtmlBlock(
   insertText(builder, node.value + '\n')
   const endIndex = builder.index
 
-  // Style as code block
+  // Style as code block with light background
   builder.requests.push({
     updateTextStyle: {
       range: { startIndex, endIndex },
       textStyle: {
         weightedFontFamily: { fontFamily: DOCUMENT_STYLES.fonts.code },
         fontSize: { magnitude: DOCUMENT_STYLES.fonts.codeSize, unit: 'PT' },
-        backgroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeBackground } },
         foregroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeText } },
       },
-      fields: 'weightedFontFamily,fontSize,backgroundColor,foregroundColor',
+      fields: 'weightedFontFamily,fontSize,foregroundColor',
     },
   })
 
@@ -308,8 +305,11 @@ function processHtmlBlock(
         indentStart: { magnitude: 12, unit: 'PT' },
         indentEnd: { magnitude: 12, unit: 'PT' },
         spaceBelow: { magnitude: 11, unit: 'PT' },
+        shading: {
+          backgroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.codeBackground } },
+        },
       },
-      fields: 'indentStart,indentEnd,spaceBelow',
+      fields: 'indentStart,indentEnd,spaceBelow,shading',
     },
   })
 }
@@ -370,7 +370,7 @@ function processHeading(
       textStyle: {
         bold: headingStyle.bold,
         fontSize: { magnitude: headingStyle.size, unit: 'PT' },
-        foregroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.text } },
+        foregroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.headingText } },
         weightedFontFamily: { fontFamily: DOCUMENT_STYLES.fonts.body, weight: 700 },
       },
       fields: 'bold,fontSize,foregroundColor,weightedFontFamily',
@@ -543,45 +543,40 @@ function processBlockquote(
 
   const endIndex = builder.index
 
-  // Professional blockquote matching preview:
-  // - Purple left border (4px in preview)
-  // - Light purple background tint
-  // - Proper padding
+  // GitHub-style blockquote:
+  // - Gray left border (4px)
+  // - No background (clean look)
+  // - Proper padding with indents
   builder.requests.push({
     updateParagraphStyle: {
       range: { startIndex, endIndex },
       paragraphStyle: {
-        indentStart: { magnitude: 18, unit: 'PT' },
-        indentEnd: { magnitude: 18, unit: 'PT' },
+        indentStart: { magnitude: 16, unit: 'PT' },  // 16px padding in CSS
+        indentEnd: { magnitude: 16, unit: 'PT' },
         lineSpacing: DOCUMENT_STYLES.lineSpacing,
-        spaceAbove: { magnitude: 12, unit: 'PT' },
-        spaceBelow: { magnitude: 12, unit: 'PT' },
+        spaceAbove: { magnitude: 0, unit: 'PT' },
+        spaceBelow: { magnitude: 0, unit: 'PT' },
         borderLeft: {
           color: { color: { rgbColor: DOCUMENT_STYLES.colors.blockquoteBorder } },
           width: { magnitude: 4, unit: 'PT' },
           dashStyle: 'SOLID',
-          padding: { magnitude: 10, unit: 'PT' },
-        },
-        // Light purple background tint matching preview's bg-primary-50
-        shading: {
-          backgroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.primary50 } },
+          padding: { magnitude: 0, unit: 'PT' },
         },
       },
-      fields: 'indentStart,indentEnd,lineSpacing,spaceAbove,spaceBelow,borderLeft,shading',
+      fields: 'indentStart,indentEnd,lineSpacing,spaceAbove,spaceBelow,borderLeft',
     },
   })
 
-  // Blockquote text style - italic with gray color (matching preview)
+  // Blockquote text style - gray color only (GitHub style, no italic)
   builder.requests.push({
     updateTextStyle: {
       range: { startIndex, endIndex },
       textStyle: {
-        italic: true,
         foregroundColor: {
           color: { rgbColor: DOCUMENT_STYLES.colors.blockquoteText },
         },
       },
-      fields: 'italic,foregroundColor',
+      fields: 'foregroundColor',
     },
   })
 }
@@ -603,22 +598,21 @@ function processCodeBlock(
     insertText(builder, node.lang.toUpperCase() + '\n')
     const langBadgeEnd = builder.index
 
-    // Style the language badge - small, purple background
+    // Style the language badge - small, subtle gray (GitHub style)
     builder.requests.push({
       updateTextStyle: {
         range: { startIndex: langBadgeStart, endIndex: langBadgeEnd - 1 },
         textStyle: {
           weightedFontFamily: { fontFamily: DOCUMENT_STYLES.fonts.code },
           fontSize: { magnitude: 8, unit: 'PT' },
-          backgroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.primary100 } },
-          foregroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.primary700 } },
-          bold: true,
+          foregroundColor: { color: { rgbColor: DOCUMENT_STYLES.colors.blockquoteText } },
+          bold: false,
         },
-        fields: 'weightedFontFamily,fontSize,backgroundColor,foregroundColor,bold',
+        fields: 'weightedFontFamily,fontSize,foregroundColor,bold',
       },
     })
 
-    // Right-align the badge and apply dark background to badge line
+    // Right-align the badge and apply light background to badge line
     builder.requests.push({
       updateParagraphStyle: {
         range: { startIndex: langBadgeStart, endIndex: langBadgeEnd },
@@ -738,7 +732,10 @@ function processCodeBlock(
   if (!highlightingApplied) {
     if (builder.index === codeStartIndex) {
       // Only insert if we haven't already (in case highlighting partially failed)
-      insertText(builder, node.value + '\n')
+      // Prevent Google Docs Smart Chip auto-detection by inserting zero-width spaces
+      // after certain patterns (hashes, UUIDs, structured data)
+      const sanitizedCode = preventSmartChipDetection(node.value)
+      insertText(builder, sanitizedCode + '\n')
     }
   }
 
@@ -961,10 +958,10 @@ function processTable(builder: DocBuilder, node: Table): void {
           width: { magnitude: 1, unit: 'PT' },
           dashStyle: 'SOLID',
         },
-        paddingTop: { magnitude: 5, unit: 'PT' },
-        paddingBottom: { magnitude: 5, unit: 'PT' },
-        paddingLeft: { magnitude: 5, unit: 'PT' },
-        paddingRight: { magnitude: 5, unit: 'PT' },
+        paddingTop: { magnitude: 4.5, unit: 'PT' },    // 6px in CSS
+        paddingBottom: { magnitude: 4.5, unit: 'PT' },
+        paddingLeft: { magnitude: 9.75, unit: 'PT' },  // 13px in CSS
+        paddingRight: { magnitude: 9.75, unit: 'PT' },
       },
       fields: 'borderTop,borderBottom,borderLeft,borderRight,paddingTop,paddingBottom,paddingLeft,paddingRight',
     },
@@ -1024,6 +1021,45 @@ function processHorizontalRule(builder: DocBuilder): void {
 
 // URL regex for auto-linking bare URLs
 const URL_REGEX = /\b(https?:\/\/[^\s<>\[\]()]+(?:\([^\s<>\[\]()]*\))?[^\s<>\[\]().,;:!?'"]*)/g
+
+/**
+ * Prevents Google Docs Smart Chip auto-detection in code blocks by inserting
+ * zero-width spaces (U+200B) after patterns that trigger Smart Chips.
+ *
+ * Smart Chips are automatically created for:
+ * - Long hex strings (hashes, checksums)
+ * - UUIDs
+ * - Structured data with labels (KEY : VALUE format)
+ * - Date/time stamps
+ *
+ * Zero-width spaces are invisible but break pattern matching.
+ */
+function preventSmartChipDetection(text: string): string {
+  const ZWSP = '\u200B' // Zero-width space
+
+  // Pattern 1: After colons in structured data (KEY : VALUE)
+  // This prevents "REPORT ID : ..." from being detected
+  text = text.replace(/(\w+\s*):(\s+)/g, `$1:${ZWSP}$2`)
+
+  // Pattern 2: Within long hex strings (every 16 chars to break pattern)
+  // This prevents hash detection while keeping readability
+  text = text.replace(/\b([0-9a-f]{16})([0-9a-f]{16,})\b/gi, `$1${ZWSP}$2`)
+
+  // Pattern 3: Within UUIDs (after each segment)
+  // Format: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+  text = text.replace(/\b([0-9a-f]{8})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{4})-([0-9a-f]{12})\b/gi,
+    `$1-${ZWSP}$2-${ZWSP}$3-${ZWSP}$4-${ZWSP}$5`)
+
+  // Pattern 4: After "seq=" to prevent sequence number detection
+  text = text.replace(/\bseq=(\d+)/g, `seq=${ZWSP}$1`)
+
+  logger.debug('Applied Smart Chip prevention', {
+    originalLength: text.length,
+    zwspCount: (text.match(/\u200B/g) || []).length
+  })
+
+  return text
+}
 
 function extractTextRuns(nodes: PhrasingContent[]): TextRun[] {
   const runs: TextRun[] = []
@@ -1180,49 +1216,50 @@ function insertTextRun(builder: DocBuilder, run: TextRun): void {
   insertText(builder, run.text)
   const endIndex = builder.index
 
-  if (run.bold || run.italic || run.code || run.link || run.strikethrough) {
-    const textStyle: docs_v1.Schema$TextStyle = {}
-    const fields: string[] = []
+  // ALWAYS apply text style to prevent inheriting previous styles
+  const textStyle: docs_v1.Schema$TextStyle = {}
+  const fields: string[] = []
 
-    if (run.bold) {
-      textStyle.bold = true
-      fields.push('bold')
-    }
-    if (run.italic) {
-      textStyle.italic = true
-      fields.push('italic')
-    }
-    if (run.strikethrough) {
-      textStyle.strikethrough = true
-      fields.push('strikethrough')
-    }
-    if (run.code) {
-      // Inline code styling - light gray bg with purple text (matching preview)
-      textStyle.weightedFontFamily = { fontFamily: DOCUMENT_STYLES.fonts.code }
-      textStyle.fontSize = { magnitude: DOCUMENT_STYLES.fonts.codeSize, unit: 'PT' }
-      textStyle.backgroundColor = {
-        color: { rgbColor: DOCUMENT_STYLES.colors.inlineCodeBg },
-      }
-      textStyle.foregroundColor = {
-        color: { rgbColor: DOCUMENT_STYLES.colors.inlineCodeText },
-      }
-      fields.push('weightedFontFamily', 'fontSize', 'backgroundColor', 'foregroundColor')
-    }
-    if (run.link) {
-      textStyle.link = { url: run.link }
-      textStyle.foregroundColor = {
-        color: { rgbColor: DOCUMENT_STYLES.colors.link },
-      }
-      textStyle.underline = true
-      fields.push('link', 'foregroundColor', 'underline')
-    }
+  // Explicitly set bold/italic to prevent inheritance from previous text
+  textStyle.bold = run.bold || false
+  fields.push('bold')
 
-    builder.requests.push({
-      updateTextStyle: {
-        range: { startIndex, endIndex },
-        textStyle,
-        fields: fields.join(','),
-      },
-    })
+  textStyle.italic = run.italic || false
+  fields.push('italic')
+
+  if (run.strikethrough) {
+    textStyle.strikethrough = true
+    fields.push('strikethrough')
   }
+
+  if (run.code) {
+    // Inline code styling - light gray bg with same color as body text
+    textStyle.weightedFontFamily = { fontFamily: DOCUMENT_STYLES.fonts.code }
+    textStyle.fontSize = { magnitude: DOCUMENT_STYLES.fonts.codeSize, unit: 'PT' }
+    textStyle.backgroundColor = {
+      color: { rgbColor: DOCUMENT_STYLES.colors.inlineCodeBg },
+    }
+    textStyle.foregroundColor = {
+      color: { rgbColor: DOCUMENT_STYLES.colors.inlineCodeText },
+    }
+    fields.push('weightedFontFamily', 'fontSize', 'backgroundColor', 'foregroundColor')
+  }
+
+  if (run.link) {
+    textStyle.link = { url: run.link }
+    textStyle.foregroundColor = {
+      color: { rgbColor: DOCUMENT_STYLES.colors.link },
+    }
+    textStyle.underline = true
+    fields.push('link', 'foregroundColor', 'underline')
+  }
+
+  // Always apply style update to prevent inheriting previous formatting
+  builder.requests.push({
+    updateTextStyle: {
+      range: { startIndex, endIndex },
+      textStyle,
+      fields: fields.join(','),
+    },
+  })
 }

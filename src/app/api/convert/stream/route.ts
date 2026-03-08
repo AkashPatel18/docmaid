@@ -211,7 +211,8 @@ export async function POST(request: NextRequest) {
               account.access_token,
               account.refresh_token,
               pngBuffer,
-              filename
+              filename,
+              account.id
             )
 
             mermaidImages.push({
